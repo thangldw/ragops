@@ -42,6 +42,7 @@ def test_markdown_report_is_pr_ready() -> None:
     assert rendered.startswith("# RAGOps regression check: PASS")
     assert "| Metric | Baseline | Candidate | Delta |" in rendered
     assert "None." in rendered
+    assert "✅" in rendered and "0 failed gates" in rendered
 
 
 def test_compare_uses_same_plugin_gate_and_reports_custom_deltas() -> None:
