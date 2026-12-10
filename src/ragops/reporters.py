@@ -66,12 +66,16 @@ def comparison_html(report: ComparisonReport) -> str:
         "</tr>"
         for name, delta in report.deltas.items()
     )
+    clean = sum(1 for case in report.candidate.cases if not case.findings)
     tiles = (
         '<div class="tiles">'
         f"<div><strong>{len(report.candidate.cases)}</strong><span>cases</span></div>"
         f"<div><strong>{len(report.deltas)}</strong><span>metrics compared</span></div>"
         f'<div class="{"ok-tile" if not report.failed_gates else "bad-tile"}">'
         f"<strong>{len(report.failed_gates)}</strong><span>failed gates</span></div>"
+        f'<div class="{"ok-tile" if clean == len(report.candidate.cases) else "warn-tile"}">'
+        f"<strong>{clean}/{len(report.candidate.cases)}</strong>"
+        "<span>candidate cases without findings</span></div>"
         "</div>"
     )
     gates = "".join(f"<li><code>{html.escape(gate)}</code></li>" for gate in report.failed_gates)
@@ -96,9 +100,9 @@ padding:8px 12px;margin:0 0 6px}}.gates li::before{{content:"✕ ";color:#b91c1c
 .tiles{{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:20px 0}}
 .tiles div{{border:1px solid #d7dce5;border-left:4px solid #4c78a8;border-radius:8px;padding:10px 14px}}
 .tiles strong{{display:block;font-size:26px;line-height:1.1}}.tiles span{{color:#5f6b7a;font-size:13px}}
-.tiles .ok-tile{{border-left-color:#10b981}}.tiles .bad-tile{{border-left-color:#ef4444}}
+.tiles .ok-tile{{border-left-color:#10b981}}.tiles .warn-tile{{border-left-color:#f59e0b}}.tiles .bad-tile{{border-left-color:#ef4444}}
 .bars{{display:grid;gap:3px;min-width:120px}}.bars i{{display:block;height:6px;border-radius:3px}}
-.bars .b{{background:#c3cad6}}.bars .c{{background:#4c78a8}}
+.bars .b{{background:#c3cad6}}tr.has-findings td:first-child{{box-shadow:inset 3px 0 #f59e0b}}.bars .c{{background:#4c78a8}}
 @media (prefers-color-scheme:dark){{
   body{{background:#0f1521;color:#e6ebf3}}th,td{{border-color:#2a3446}}code{{background:#1c2535}}
   .tiles div{{border-color:#2a3446}}.tiles span,footer{{color:#9aa6b8}}a{{color:#8ab4f8}}
@@ -321,8 +325,8 @@ def _case_comparison_row(report: ComparisonReport, index: int) -> str:
     )
     finding_html = f"<ul>{finding_items}</ul>" if finding_items else '<span class="ok">None</span>'
     return (
-        "<tr>"
-        f"<td><code>{html.escape(case.case_id)}</code></td>"
+        ('<tr class="has-findings">' if case.findings else "<tr>")
+        + f"<td><code>{html.escape(case.case_id)}</code></td>"
         f"<td>{_format(case.citation_coverage)}</td>"
         f"<td>{_format(case.citation_precision)}</td>"
         f"<td>{_format(case.lexical_groundedness)}</td>"

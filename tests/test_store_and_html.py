@@ -45,6 +45,10 @@ def test_html_report_has_summary_tiles_and_bars() -> None:
     rendered = comparison_html(compare(scenario, responses, responses))
     assert 'class="tiles"' in rendered and "failed gates" in rendered
     assert 'class="bars"' in rendered and "prefers-color-scheme:dark" in rendered
+    report = compare(scenario, responses, responses)
+    clean = sum(1 for case in report.candidate.cases if not case.findings)
+    assert f"<strong>{clean}/{len(report.candidate.cases)}</strong>" in rendered
+    assert rendered.count('<tr class="has-findings">') == len(report.candidate.cases) - clean
 
 
 def test_html_report_title_and_favicon_reflect_status() -> None:
