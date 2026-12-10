@@ -33,9 +33,10 @@ def evaluation_markdown(report: EvaluationReport) -> str:
 def comparison_markdown(report: ComparisonReport) -> str:
     status = "PASS" if report.passed else "FAIL"
     lines = [
-        f"# RAGOps regression check: {status}",
+        f"# RAGOps regression check: {status} {'✅' if report.passed else '⛔'}",
         "",
-        f"Scenario: `{report.scenario_id}`",
+        f"Scenario: `{report.scenario_id}` · {len(report.candidate.cases)} cases · "
+        f"{len(report.deltas)} metrics compared · {len(report.failed_gates)} failed gates",
         "",
         "| Metric | Baseline | Candidate | Delta |",
         "| --- | ---: | ---: | ---: |",

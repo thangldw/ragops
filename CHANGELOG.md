@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- The Markdown regression check (PR comment / job summary) adds ✅ or ⛔ after the status and a one-line summary (cases, metrics compared, failed gates). The title still begins `# RAGOps regression check: PASS|FAIL` and the table header is unchanged.
 - The HTML release report shows summary tiles (cases, metrics compared, failed gates), a baseline/candidate bar for each metric on a shared scale (no better/worse colouring, since direction depends on the metric), and follows the system dark mode. Printing still produces the light A4 layout without the bars.
 
 ## [2.7.1] - 2026-11-20
