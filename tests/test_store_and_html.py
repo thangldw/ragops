@@ -37,3 +37,11 @@ def test_html_report_is_standalone_and_escaped() -> None:
     assert "@media print" in rendered
     assert "@page{size:A4" in rendered
     assert "break-inside:avoid" in rendered
+
+
+def test_html_report_has_summary_tiles_and_bars() -> None:
+    scenario = load_scenario(SCENARIO)
+    responses = load_responses(RESPONSES)
+    rendered = comparison_html(compare(scenario, responses, responses))
+    assert 'class="tiles"' in rendered and "failed gates" in rendered
+    assert 'class="bars"' in rendered and "prefers-color-scheme:dark" in rendered
