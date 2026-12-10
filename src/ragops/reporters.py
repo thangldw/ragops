@@ -75,7 +75,7 @@ def comparison_html(report: ComparisonReport) -> str:
         "</div>"
     )
     gates = "".join(f"<li><code>{html.escape(gate)}</code></li>" for gate in report.failed_gates)
-    gates = gates or "<li>None</li>"
+    gates = gates or '<li class="none">None. Every gate passed.</li>'
     case_rows = "".join(
         _case_comparison_row(report, index) for index in range(len(report.candidate.cases))
     )
@@ -89,6 +89,9 @@ body{{font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-
 table{{border-collapse:collapse;width:100%;margin:24px 0}}th,td{{padding:10px;border-bottom:1px solid #d7dce5;text-align:right}}
 th:first-child,td:first-child{{text-align:left}}code{{background:#f3f4f6;padding:2px 5px;border-radius:4px}}
 .critical{{color:#991b1b;font-weight:700}}.ok{{color:#065f46}}
+.gates{{list-style:none;padding:0}}.gates li{{border:1px solid #f3b4b4;background:#fdecec;border-radius:8px;
+padding:8px 12px;margin:0 0 6px}}.gates li::before{{content:"✕ ";color:#b91c1c;font-weight:700}}
+.gates li.none{{border-color:#a7e3c4;background:#ecfdf5}}.gates li.none::before{{content:"✓ ";color:#047857}}
 .tiles{{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:20px 0}}
 .tiles div{{border:1px solid #d7dce5;border-left:4px solid #4c78a8;border-radius:8px;padding:10px 14px}}
 .tiles strong{{display:block;font-size:26px;line-height:1.1}}.tiles span{{color:#5f6b7a;font-size:13px}}
@@ -99,6 +102,7 @@ th:first-child,td:first-child{{text-align:left}}code{{background:#f3f4f6;padding
   body{{background:#0f1521;color:#e6ebf3}}th,td{{border-color:#2a3446}}code{{background:#1c2535}}
   .tiles div{{border-color:#2a3446}}.tiles span,footer{{color:#9aa6b8}}a{{color:#8ab4f8}}
   .pass{{background:#064e3b;color:#a7f3d0}}.fail{{background:#7f1d1d;color:#fecaca}}
+  .gates li{{background:#3b1416;border-color:#7f1d1d}}.gates li.none{{background:#0b3b2c;border-color:#065f46}}
   .bars .b{{background:#3a4558}}.bars .c{{background:#7aa7e0}}
 }}
 footer{{margin-top:32px;color:#5f6b7a;font-size:13px}}
@@ -117,7 +121,7 @@ footer{{margin-top:32px;color:#5f6b7a;font-size:13px}}
 <p>Scenario: <code>{html.escape(report.scenario_id)}</code></p>
 {tiles}
 <table><thead><tr><th>Metric</th><th>Baseline</th><th>Candidate</th><th>Delta</th><th>Baseline / candidate</th></tr></thead>
-<tbody>{rows}</tbody></table><h2>Failed gates</h2><ul>{gates}</ul>
+<tbody>{rows}</tbody></table><h2>Failed gates</h2><ul class="gates">{gates}</ul>
 <h2>Candidate case drill-down</h2>
 <table><thead><tr><th>Case</th><th>Citation coverage</th><th>Citation precision</th><th>Groundedness</th><th>Latency</th><th>Cost</th><th>Findings</th></tr></thead>
 <tbody>{case_rows}</tbody></table>
