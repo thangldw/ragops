@@ -81,7 +81,8 @@ def comparison_html(report: ComparisonReport) -> str:
     )
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>RAGOps regression report</title>
+<title>{"✅" if report.passed else "⛔"} {status} · RAGOps regression report</title>
+<link rel="icon" href="{_favicon(report.passed)}">
 <style>
 body{{font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:960px;margin:40px auto;padding:0 20px;color:#172033}}
 .status{{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:700}}
@@ -329,6 +330,18 @@ def _case_comparison_row(report: ComparisonReport, index: int) -> str:
         f"<td>${_format(case.cost_usd)}</td>"
         f"<td>{finding_html}</td>"
         "</tr>"
+    )
+
+
+def _favicon(passed: bool) -> str:
+    """Inline SVG favicon (data URI, no network): a green check or a red cross on a round badge."""
+    colour, mark = (
+        ("%2310b981", "M9 16l5 5 9-11") if passed else ("%23ef4444", "M10 10l12 12M22 10L10 22")
+    )
+    return (
+        "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>"
+        f"<circle cx='16' cy='16' r='15' fill='{colour}'/><path d='{mark}' stroke='white' "
+        "stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>"
     )
 
 
