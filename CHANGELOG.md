@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The HTML release report shows summary tiles (cases, metrics compared, failed gates), a baseline/candidate bar for each metric on a shared scale (no better/worse colouring, since direction depends on the metric), and follows the system dark mode. Printing still produces the light A4 layout without the bars.
+
 ## [2.7.1] - 2026-11-20
 
 - The Codex/ChatGPT plugin manifest now declares `interface.supportURL` (the OpenAI plugin portal requires it), so the published ChatGPT package and the GitHub release are identical. No CLI changes.

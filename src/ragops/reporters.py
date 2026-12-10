@@ -61,8 +61,17 @@ def comparison_html(report: ComparisonReport) -> str:
         f"<td>{_format(report.baseline.metrics[name])}</td>"
         f"<td>{_format(report.candidate.metrics[name])}</td>"
         f"<td>{_signed(delta)}</td>"
+        f"<td>{_bars(report.baseline.metrics[name], report.candidate.metrics[name])}</td>"
         "</tr>"
         for name, delta in report.deltas.items()
+    )
+    tiles = (
+        '<div class="tiles">'
+        f"<div><strong>{len(report.candidate.cases)}</strong><span>cases</span></div>"
+        f"<div><strong>{len(report.deltas)}</strong><span>metrics compared</span></div>"
+        f'<div class="{"ok-tile" if not report.failed_gates else "bad-tile"}">'
+        f"<strong>{len(report.failed_gates)}</strong><span>failed gates</span></div>"
+        "</div>"
     )
     gates = "".join(f"<li><code>{html.escape(gate)}</code></li>" for gate in report.failed_gates)
     gates = gates or "<li>None</li>"
@@ -79,6 +88,18 @@ body{{font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-
 table{{border-collapse:collapse;width:100%;margin:24px 0}}th,td{{padding:10px;border-bottom:1px solid #d7dce5;text-align:right}}
 th:first-child,td:first-child{{text-align:left}}code{{background:#f3f4f6;padding:2px 5px;border-radius:4px}}
 .critical{{color:#991b1b;font-weight:700}}.ok{{color:#065f46}}
+.tiles{{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:20px 0}}
+.tiles div{{border:1px solid #d7dce5;border-left:4px solid #4c78a8;border-radius:8px;padding:10px 14px}}
+.tiles strong{{display:block;font-size:26px;line-height:1.1}}.tiles span{{color:#5f6b7a;font-size:13px}}
+.tiles .ok-tile{{border-left-color:#10b981}}.tiles .bad-tile{{border-left-color:#ef4444}}
+.bars{{display:grid;gap:3px;min-width:120px}}.bars i{{display:block;height:6px;border-radius:3px}}
+.bars .b{{background:#c3cad6}}.bars .c{{background:#4c78a8}}
+@media (prefers-color-scheme:dark){{
+  body{{background:#0f1521;color:#e6ebf3}}th,td{{border-color:#2a3446}}code{{background:#1c2535}}
+  .tiles div{{border-color:#2a3446}}.tiles span,footer{{color:#9aa6b8}}a{{color:#8ab4f8}}
+  .pass{{background:#064e3b;color:#a7f3d0}}.fail{{background:#7f1d1d;color:#fecaca}}
+  .bars .b{{background:#3a4558}}.bars .c{{background:#7aa7e0}}
+}}
 footer{{margin-top:32px;color:#5f6b7a;font-size:13px}}
 @media print{{
   @page{{size:A4;margin:14mm}}
@@ -86,13 +107,15 @@ footer{{margin-top:32px;color:#5f6b7a;font-size:13px}}
   h1,h2{{break-after:avoid}}table{{break-inside:auto}}
   tr{{break-inside:avoid;break-after:auto}}
   .status{{border:1px solid currentColor;background:transparent!important}}
+  body{{background:#fff!important;color:#111!important}}.bars{{display:none}}
   a{{color:inherit;text-decoration:none}}
   footer{{border-top:1px solid #bbb;padding-top:10px}}
 }}
 </style></head><body>
 <h1>RAGOps regression report</h1><p class="status {status_class}">{status}</p>
 <p>Scenario: <code>{html.escape(report.scenario_id)}</code></p>
-<table><thead><tr><th>Metric</th><th>Baseline</th><th>Candidate</th><th>Delta</th></tr></thead>
+{tiles}
+<table><thead><tr><th>Metric</th><th>Baseline</th><th>Candidate</th><th>Delta</th><th>Baseline / candidate</th></tr></thead>
 <tbody>{rows}</tbody></table><h2>Failed gates</h2><ul>{gates}</ul>
 <h2>Candidate case drill-down</h2>
 <table><thead><tr><th>Case</th><th>Citation coverage</th><th>Citation precision</th><th>Groundedness</th><th>Latency</th><th>Cost</th><th>Findings</th></tr></thead>
@@ -169,8 +192,7 @@ def statistical_comparison_markdown(report: StatisticalComparisonReport) -> str:
         f"Method: `{report.method}` at {confidence} confidence, "
         f"{report.resamples} resamples, seed `{report.seed}`",
         "",
-        "| Metric | Baseline | Candidate | Delta | Candidate bound | "
-        "Regression bound | Result |",
+        "| Metric | Baseline | Candidate | Delta | Candidate bound | Regression bound | Result |",
         "| --- | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for name, result in report.metrics.items():
@@ -254,8 +276,7 @@ def sequential_comparison_markdown(report: SequentialComparisonReport) -> str:
         "| ---: | ---: | --- |",
     ]
     lines.extend(
-        f"| {look.repeat_count} | {look.boundary_confidence:.3%} | "
-        f"{look.decision.upper()} |"
+        f"| {look.repeat_count} | {look.boundary_confidence:.3%} | {look.decision.upper()} |"
         for look in report.looks
     )
     if not report.looks:
@@ -303,6 +324,16 @@ def _case_comparison_row(report: ComparisonReport, index: int) -> str:
         f"<td>${_format(case.cost_usd)}</td>"
         f"<td>{finding_html}</td>"
         "</tr>"
+    )
+
+
+def _bars(baseline: float, candidate: float) -> str:
+    """Two bars on a shared scale; no colour judgement, since better is up for some metrics and down for others."""
+    top = max(abs(baseline), abs(candidate)) or 1.0
+    width = [round(100 * abs(value) / top) for value in (baseline, candidate)]
+    return (
+        f'<div class="bars" aria-hidden="true"><i class="b" style="width:{width[0]}%"></i>'
+        f'<i class="c" style="width:{width[1]}%"></i></div>'
     )
 
 
