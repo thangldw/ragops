@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- HTML release report: the browser tab shows the outcome (`✅ PASS` / `⛔ FAIL`) and an inline SVG favicon (green check or red cross, data URI, no network request). Metrics, JSON and Markdown outputs are unchanged.
 - HTML report: failed gates are shown as red ✕ cards, and an all-pass run shows a green ✓ "Every gate passed" card (dark-mode aware).
 - The Markdown regression check (PR comment / job summary) adds ✅ or ⛔ after the status and a one-line summary (cases, metrics compared, failed gates). The title still begins `# RAGOps regression check: PASS|FAIL` and the table header is unchanged.
 - The HTML release report shows summary tiles (cases, metrics compared, failed gates), a baseline/candidate bar for each metric on a shared scale (no better/worse colouring, since direction depends on the metric), and follows the system dark mode. Printing still produces the light A4 layout without the bars.

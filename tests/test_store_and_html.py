@@ -45,3 +45,14 @@ def test_html_report_has_summary_tiles_and_bars() -> None:
     rendered = comparison_html(compare(scenario, responses, responses))
     assert 'class="tiles"' in rendered and "failed gates" in rendered
     assert 'class="bars"' in rendered and "prefers-color-scheme:dark" in rendered
+
+
+def test_html_report_title_and_favicon_reflect_status() -> None:
+    scenario = load_scenario(SCENARIO)
+    responses = load_responses(RESPONSES)
+    rendered = comparison_html(compare(scenario, responses, responses))
+    assert "<title>✅ PASS · RAGOps regression report</title>" in rendered
+    assert (
+        '<link rel="icon" href="data:image/svg+xml,' in rendered
+        and "http://www.w3.org/2000/svg" in rendered
+    )
