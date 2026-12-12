@@ -70,6 +70,7 @@ from ragops.engine import compare, evaluate
 from ragops.evidence import create_evidence_bundle, verify_evidence_bundle
 from ragops.explain import explain_decision
 from ragops.explorer import explorer_html
+from ragops.git_hook import HookError, install_hook, uninstall_hook
 from ragops.governance import GovernanceStore
 from ragops.init_project import init_project
 from ragops.loader import ContractError, load_responses, load_scenario
@@ -191,6 +192,24 @@ def main() -> int:
         else:
             print(rendered, end="")
         return 2 if release_report.decision == "BLOCK" else 0
+    if args.command == "hook":
+        try:
+            if args.hook_command == "install":
+                load_release_policy_v2(args.policy)
+                result = install_hook(
+                    args.repo,
+                    scenario=args.scenario,
+                    baseline=args.baseline,
+                    candidate=args.candidate,
+                    policy=args.policy,
+                    chain=args.chain,
+                )
+            else:
+                result = uninstall_hook(args.repo)
+        except (HookError, OSError, ValueError) as exc:
+            raise SystemExit(f"hook error: {exc}") from exc
+        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+        return 0
     if args.command == "policy-suggest":
         try:
             scenario = load_scenario(args.scenario)

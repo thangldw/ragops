@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- New `ragops hook install --scenario S --baseline B --candidate C --policy P [--chain]` and `ragops hook uninstall`: install a git `pre-push` hook that runs `ragops gate-v2` locally and blocks the push only on `BLOCK`, for teams that gate on their own machines instead of in CI. It honors `core.hooksPath`, validates the policy before writing, never overwrites a hook it did not write (`--chain` keeps the existing hook and runs it first; uninstall restores it) and writes the decision to `.git/ragops-pre-push.json`. Gate semantics are unchanged.
 - HTML release report: a fourth tile shows how many candidate cases have no findings (`clean/total`, amber when any case has findings), and drill-down rows with findings get an amber edge marker. Presentation only; metrics, gates, JSON and Markdown are unchanged.
 - HTML release report: the browser tab shows the outcome (`✅ PASS` / `⛔ FAIL`) and an inline SVG favicon (green check or red cross, data URI, no network request). Metrics, JSON and Markdown outputs are unchanged.
 - HTML report: failed gates are shown as red ✕ cards, and an all-pass run shows a green ✓ "Every gate passed" card (dark-mode aware).

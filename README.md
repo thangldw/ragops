@@ -73,6 +73,7 @@ hosted MCP connector. See the [directory submission package](docs/submission/DIR
 - **Policy suggestion.** No release policy yet? `ragops policy-suggest --scenario scenario.json --baseline responses.json --output policy.toml` generates a slice-aware policy v2 from your accepted baseline (review it before use), which `ragops gate-v2` then applies.
 - **Release gate in a pipeline.** `action.yml` applies a policy v2 to recorded baseline and candidate
   responses and fails the step only on `BLOCK`.
+- **Release gate before every push, no CI needed.** `ragops hook install --scenario scenario.json --baseline baseline.json --candidate candidate.json --policy policy.toml` writes a git `pre-push` hook that runs `ragops gate-v2` on your machine and stops the push only on `BLOCK` (exit 2). The report goes to `.git/ragops-pre-push.json`; `git push --no-verify` skips the hook once. The hook goes where git reads hooks (it honors `core.hooksPath`) and stores paths relative to the repository root. An existing `pre-push` hook is never overwritten: the install stops, or with `--chain` keeps that hook and runs it first. Run the command again to change the inputs, and `ragops hook uninstall` to remove the hook and restore a chained one. The hook needs a POSIX `sh` (Git for Windows includes one).
 
 ## Evaluator limits
 

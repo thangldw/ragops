@@ -46,6 +46,22 @@ def build_parser() -> argparse.ArgumentParser:
     gate_v2.add_argument("--policy", required=True)
     gate_v2.add_argument("--now")
     gate_v2.add_argument("--output")
+    hook_parser = commands.add_parser("hook", help="Run gate-v2 locally from a git pre-push hook")
+    hook_commands = hook_parser.add_subparsers(dest="hook_command", required=True)
+    hook_install = hook_commands.add_parser(
+        "install", help="Install a pre-push hook that runs gate-v2 before every push"
+    )
+    hook_install.add_argument("--scenario", required=True)
+    hook_install.add_argument("--baseline", required=True)
+    hook_install.add_argument("--candidate", required=True)
+    hook_install.add_argument("--policy", required=True)
+    hook_install.add_argument("--repo", default=".", help="Git working tree (default: current directory)")
+    hook_install.add_argument(
+        "--chain", action="store_true",
+        help="Keep an existing pre-push hook and run it before the gate",
+    )
+    hook_uninstall = hook_commands.add_parser("uninstall", help="Remove the ragops pre-push hook")
+    hook_uninstall.add_argument("--repo", default=".", help="Git working tree (default: current directory)")
     policy_suggest = commands.add_parser(
         "policy-suggest", help="Generate a slice-aware release policy from an accepted baseline"
     )
