@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- HTML release report: the case drill-down now compares each case with its baseline. A changed value shows the baseline struck through, then the candidate in green (better) or red (worse); findings the baseline did not have are tagged `new`, fixed findings are counted, cases missing from the baseline are tagged `new case`, and a line above the table says how many cases changed. Metrics, gates, JSON and Markdown are unchanged.
 - HTML release report: a fourth tile shows how many candidate cases have no findings (`clean/total`, amber when any case has findings), and drill-down rows with findings get an amber edge marker. Presentation only; metrics, gates, JSON and Markdown are unchanged.
 - HTML release report: the browser tab shows the outcome (`✅ PASS` / `⛔ FAIL`) and an inline SVG favicon (green check or red cross, data URI, no network request). Metrics, JSON and Markdown outputs are unchanged.
 - HTML report: failed gates are shown as red ✕ cards, and an all-pass run shows a green ✓ "Every gate passed" card (dark-mode aware).
