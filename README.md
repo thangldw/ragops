@@ -41,13 +41,16 @@ ragops evidence verify --bundle ./demo-output/evidence
 open ./demo-output/release-report.html
 ```
 
-On Windows PowerShell, replace the final command with `Start-Process ./demo-output/release-report.html`.
+On Linux use `xdg-open` instead of `open`; on Windows PowerShell, replace the final command with
+`Start-Process ./demo-output/release-report.html`.
 
 The credential-free demo intentionally returns `BLOCK`: citation coverage `1.0 -> 0.5`, citation
 precision `1.0 -> 0.5`, and lexical groundedness `1.0 -> 0.6`. It is synthetic benchmark evidence, not
 production adoption evidence.
 
-Install `ragops[api]` and run `ragops serve` for the local authenticated API/workbench. Use
+Install `ragops[api]`, set `RAGOPS_API_KEY` and run `ragops serve` for the local authenticated
+API/workbench. `compose.yaml` runs the same API in a read-only container bound to `127.0.0.1:8000`
+(`RAGOPS_API_KEY=... docker compose up`). Use
 `ragops adapter list` for Phoenix, Ragas, DeepEval, LangSmith, MLflow, Promptfoo, custom JSON and
 installed entry-point adapters.
 
@@ -67,7 +70,7 @@ hosted MCP connector. See the [directory submission package](docs/submission/DIR
 ## Workflows
 
 - **Counterfactual test.** Does the answer really come from the evidence? `ragops counterfactual --scenario s.json --responses r.json --answer-command "python my_app.py"` removes the supporting passages and swaps the numbers, asks your system again and flags answers that do not react ([how it works and its limits](docs/counterfactual-test.md)). To check the checks on your own scenario first, run `ragops counterfactual-selftest --scenario s.json --responses r.json`: it reports per perturbation whether an evidence-copying reference is left alone and a failing system is caught (`valid`, `weak` or `too_few_cases`).
-- **Scorer calibration.** Not sure the scorer is right? `ragops calibrate --target-accuracy 0.9` finds, from your own human labels, how far from the threshold a score must be to be trusted, and `ragops triage` then auto-decides those cases and queues only the uncertain ones for a person.
+- **Scorer calibration.** Not sure the scorer is right? `ragops calibrate --input labels.json --target-accuracy 0.9` finds, from your own human labels, how far from the threshold a score must be to be trusted, and `ragops triage --evaluation evaluation.json --calibration calibration.json` then auto-decides those cases and queues only the uncertain ones for a person.
 - **Stability.** Is the same question answered differently on each run? `ragops collect-runs` records repeats, then `ragops stability --bundle runs.json --baseline-bundle old-runs.json --max-stddev-increase 0.05` blocks a candidate that became less repeatable even if its average score did not change.
 - **Production mining.** Found a bad answer in production? `ragops mine --from logs.jsonl --scenario scenario.json --responses responses.json --output next/` adds every thumbs-down, low-rating or escalated log to the scenario as a regression case, so the suite grows with each incident.
 - **Policy suggestion.** No release policy yet? `ragops policy-suggest --scenario scenario.json --baseline responses.json --output policy.toml` generates a slice-aware policy v2 from your accepted baseline (review it before use), which `ragops gate-v2` then applies.
@@ -87,7 +90,9 @@ Local CLI usage evidence is disabled by default. Set `RAGOPS_USAGE_LOG` to an ex
 ```bash
 pip install -e '.[dev]'
 ruff check .
-PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -q
+mypy
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 coverage run -m pytest -q
+coverage report   # fails below 91%
 ```
 
 Mutation testing and other conventions are in [CONTRIBUTING.md](CONTRIBUTING.md).
