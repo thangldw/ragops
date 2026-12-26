@@ -23,9 +23,9 @@
     "privacyPolicyURL": "https://github.com/thangldw/ragops/blob/main/PRIVACY.md",
     "termsOfServiceURL": "https://github.com/thangldw/ragops/blob/main/TERMS.md",
     "defaultPrompt": [
-      "Check this summary against the attached document.",
-      "Explain why this RAG release is blocked.",
-      "Compare this candidate run with the accepted baseline."
+      "Show me with a short example how you find wrong details in a summary.",
+      "Check my summary against its source text. I'll paste both.",
+      "Show me why a sample RAG release gets blocked."
     ],
     "logo": "./assets/plugin-icon.png",
     "composerIcon": "./assets/plugin-icon.png"
