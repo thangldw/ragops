@@ -41,8 +41,6 @@ Platform account, an API key, and permission to add custom MCP servers.
 
 **Terminal.** `ragops check-answer --answer summary.md --source policy.md` exits `2` when it finds a conflict.
 
-Until the next release, use `main`: `pip install 'ragops[mcp] @ git+https://github.com/thangldw/ragops'`.
-
 Then ask, for example: "Check this summary against the attached policy."
 
 ## Share it inside a network (optional)

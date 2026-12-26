@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-26
+
 - New optional MCP app (`pip install 'ragops[mcp]'`, `ragops mcp`) for ChatGPT, Claude and other MCP hosts, over stdio or stateless HTTP. `check_answer` compares an answer with its sources sentence by sentence; `compare_versions` returns PASS or BLOCK for two recorded versions. Both are read-only, return text and structured content, and share one interactive view where a sentence opens its closest passage and an answer can be edited and checked again. Everything runs on the user's computer; the project hosts no server. See `docs/mcp-app.md`.
 - The Claude plugin now includes that local MCP server with locked dependencies (needs `uv` and Python 3.11+). Releases also attach `ragops-VERSION.mcpb`, a one-click extension for Claude Desktop.
 - New `ragops check-answer --answer FILE --source FILE` (exit 2 on a conflict) and a self-contained `check-answer` skill in the ChatGPT plugin package, which needs no server or install.

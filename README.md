@@ -25,8 +25,8 @@ and emits one canonical `PASS`, `WARN` or `BLOCK` decision across JSON, Markdown
 GitHub Summary. The dependency-free core performs no network calls. Optional adapters import vendor
 exports; the API/workbench ships in the wheel through the `api` extra.
 
-**Latest release:** [v2.7.1](https://github.com/thangldw/ragops/releases/tag/v2.7.1)
-([release notes](docs/releases/v2.7.1.md), [PyPI](https://pypi.org/project/ragops/)). `main` may contain
+**Latest release:** [v2.8.0](https://github.com/thangldw/ragops/releases/tag/v2.8.0)
+([release notes](docs/releases/v2.8.0.md), [PyPI](https://pypi.org/project/ragops/)). `main` may contain
 later changes (see [CHANGELOG.md](CHANGELOG.md)); they do not replace the published artifact or its
 recorded verification.
 
@@ -77,7 +77,7 @@ versions of an AI system. Everything runs on your computer: no account, hosted s
 | ChatGPT | The `check-answer` skill in the plugin |
 | Terminal | `ragops check-answer --answer summary.md --source policy.md` |
 
-These ship with the next release; `main` already has them. Setup and limits: [MCP app](docs/mcp-app.md).
+Setup and limits: [MCP app](docs/mcp-app.md).
 
 ## Workflows
 
