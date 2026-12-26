@@ -177,6 +177,11 @@ def build_sbom(wheel: Path, sbom: Path, expected_version: str) -> None:
     validate_sbom(sbom, expected_version)
 
 
+def shippable(path: Path) -> bool:
+    """Leave out caches and untracked files such as .DS_Store that tools drop into source folders."""
+    return path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc" and path.name[0] != "."
+
+
 def build_plugin_bundle(expected_version: str) -> Path:
     manifest = json.loads((ROOT / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
     if manifest.get("version") != expected_version:
@@ -188,10 +193,10 @@ def build_plugin_bundle(expected_version: str) -> Path:
         "assets/plugin-icon.png": ROOT / "assets/plugin-icon.png",
     }
     for path in (ROOT / "skills").rglob("*"):
-        if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
+        if shippable(path):
             sources[path.relative_to(ROOT).as_posix()] = path
     for path in (ROOT / "src" / "ragops").rglob("*"):
-        if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
+        if shippable(path):
             relative = path.relative_to(ROOT / "src" / "ragops")
             sources[f"skills/evaluate-ai-release/scripts/vendor/ragops/{relative.as_posix()}"] = path
     for path in (ROOT / "schemas").glob("*.json"):
@@ -221,7 +226,7 @@ def build_plugin_bundle(expected_version: str) -> Path:
 
 def build_desktop_extension(expected_version: str) -> Path:
     """Claude Desktop bundle: the plugin's local MCP server plus an MCPB manifest."""
-    plugin = ROOT / "plugins/ragops"
+    plugin = ROOT / "plugins/ragops-local"
     metadata = json.loads((plugin / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
     if metadata["version"] != expected_version:
         raise SystemExit("Claude plugin version does not match package version")
@@ -263,7 +268,7 @@ def build_desktop_extension(expected_version: str) -> Path:
     for name in ("LICENSE", "pyproject.toml", "uv.lock", "server.py"):
         contents[name] = (plugin / name).read_bytes()
     for path in (plugin / "server").rglob("*"):
-        if path.is_file() and "__pycache__" not in path.parts:
+        if shippable(path):
             contents[path.relative_to(plugin).as_posix()] = path.read_bytes()
     DIST.mkdir(parents=True, exist_ok=True)
     output = DIST / f"ragops-{expected_version}.mcpb"

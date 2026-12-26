@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2.8.1] - 2026-12-26
+
+- The local MCP server moved out of the `ragops` Claude plugin into a new plugin, `ragops-local`, in the same marketplace. Claude's plugin directory accepts local servers and scripts only from Verified organizations, so `ragops` holds skills only again. If you used the server through the 2.8.0 plugin, run `/plugin install ragops-local@ragops`.
+- The `ragops` Claude plugin has a `check-answer` skill that uses the `ragops check-answer` command.
+- Release packages no longer pick up stray dotfiles: the 2.8.0 ChatGPT package contained a harmless `skills/.DS_Store`.
+
 ## [2.8.0] - 2026-12-26
 
 - New optional MCP app (`pip install 'ragops[mcp]'`, `ragops mcp`) for ChatGPT, Claude and other MCP hosts, over stdio or stateless HTTP. `check_answer` compares an answer with its sources sentence by sentence; `compare_versions` returns PASS or BLOCK for two recorded versions. Both are read-only, return text and structured content, and share one interactive view where a sentence opens its closest passage and an answer can be edited and checked again. Everything runs on the user's computer; the project hosts no server. See `docs/mcp-app.md`.

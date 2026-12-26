@@ -30,6 +30,7 @@ PLAIN_FILES = (
     "src/ragops/__init__.py",
     ".kimi-plugin/plugin.json",
     "plugins/ragops/.claude-plugin/plugin.json",
+    "plugins/ragops-local/.claude-plugin/plugin.json",
     ".codex-plugin/plugin.json",
     "action.yml",
     "docs/examples/gitlab-ci-ragops.yml",

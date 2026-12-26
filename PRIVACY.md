@@ -10,6 +10,6 @@ Users may explicitly set `RAGOPS_USAGE_LOG` to write local usage events containi
 
 Optional provider or HTTP adapters can send data to an endpoint explicitly configured by the user. In that case, the endpoint operator's privacy terms apply. RAGOps does not enable a provider automatically and does not embed provider credentials.
 
-The optional MCP app (`ragops mcp`) processes the answers and sources passed to its tools in memory and does not store, log or forward them. In the Claude plugin and desktop extension it runs on the user's computer; `uv` downloads its Python packages from PyPI on first start. The chat application that calls it handles the same content under its own terms. If someone else hosts the MCP app over HTTP, that content is sent to their server and their privacy terms apply. The project does not currently host a public MCP server.
+The optional MCP app (`ragops mcp`) processes the answers and sources passed to its tools in memory and does not store, log or forward them. In the `ragops-local` Claude plugin and the desktop extension it runs on the user's computer; `uv` downloads its Python packages from PyPI on first start. The chat application that calls it handles the same content under its own terms. If someone else hosts the MCP app over HTTP, that content is sent to their server and their privacy terms apply. The project does not currently host a public MCP server.
 
 Users control retention by deleting locally generated artifacts. For privacy questions, open an issue at https://github.com/thangldw/ragops/issues.

@@ -4,15 +4,15 @@ Prepared: 2026-12-26
 
 Published on the OpenAI Plugin Directory: https://chatgpt.com/plugins/plugins_6a6ed9e25c60819194c48f4233ae507e
 
-PyPI release target: https://pypi.org/project/ragops/2.8.0/
+PyPI release target: https://pypi.org/project/ragops/2.8.1/
 
-Submission artifact: `dist/ragops-chatgpt-plugin-2.8.0.zip`
+Submission artifact: `dist/ragops-chatgpt-plugin-2.8.1.zip`
 
 ## Submission choice
 
 - OpenAI: skills-only plugin for the universal ChatGPT and Codex directory.
 - Anthropic: plugin for Claude Code and Cowork.
-- Remote MCP connector: not planned; the project hosts no server. The Claude plugin includes a local MCP server (see [MCP app](../mcp-app.md)). The OpenAI package stays skills-only and adds the `check-answer` skill, so both listings need an updated submission. Do not claim connector availability.
+- Remote MCP connector: not planned; the project hosts no server. Both submitted packages contain skills only. The local MCP server is a separate plugin, `ragops-local`, installed from this repository's marketplace and not submitted, because Claude's directory accepts local servers only from Verified organizations (see [MCP app](../mcp-app.md)). Do not claim connector availability.
 
 ## Listing copy
 
@@ -64,9 +64,9 @@ Submission artifact: `dist/ragops-chatgpt-plugin-2.8.0.zip`
 
 No account or credential is required. Use Python 3.11+ and run the bundled wrapper at `skills/evaluate-ai-release/scripts/run_ragops.py`. The OpenAI ZIP stores review fixtures under `skills/evaluate-ai-release/references/fixtures/japanese_troubleshooting`; the GitHub plugin uses the canonical copies under `scenarios/japanese_troubleshooting`. A gate block may return exit code 2; this is an expected evaluated outcome.
 
-## v2.8.0 update notes
+## Update notes
 
-RAGOps 2.8.0 adds the `check-answer` skill: it compares an answer with the user's source files sentence by sentence and reports numbers, names or negation that differ. It uses the Python standard library, needs no server or network, and compares wording rather than meaning. The Claude plugin also adds a local MCP server (`check_answer`, `compare_versions`) with locked dependencies. The OpenAI package remains skills-only, and there is no hosted MCP connector. Earlier changes are in [CHANGELOG.md](../../CHANGELOG.md).
+RAGOps 2.8 adds the `check-answer` skill: it compares an answer with the user's source files sentence by sentence and reports numbers, names or negation that differ. In the OpenAI package it uses the Python standard library and needs no server or network; in the Claude plugin it runs the installed `ragops` command. It compares wording rather than meaning. Both packages contain skills only, and there is no hosted MCP connector. Earlier changes are in [CHANGELOG.md](../../CHANGELOG.md).
 
 ## Final portal checks
 

@@ -35,6 +35,14 @@ def test_chatgpt_plugin_bundle_is_deterministic_and_self_contained(tmp_path, mon
     assert not any("__pycache__" in name or name.endswith(".pyc") for name in names)
 
 
+def test_bundles_leave_out_stray_files(tmp_path, monkeypatch):
+    (tmp_path / "skills").mkdir()
+    for name in (".DS_Store", "module.pyc", "SKILL.md"):
+        (tmp_path / "skills" / name).write_text("x", encoding="utf-8")
+    kept = [path.name for path in (tmp_path / "skills").iterdir() if local_release.shippable(path)]
+    assert kept == ["SKILL.md"]
+
+
 def test_extracted_chatgpt_bundle_runs_without_install(tmp_path, monkeypatch):
     monkeypatch.setattr(local_release, "DIST", tmp_path)
     bundle = local_release.build_plugin_bundle(__version__)

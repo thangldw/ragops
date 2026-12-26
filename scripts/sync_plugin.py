@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the local MCP server inside the Claude plugin identical to src/ragops.
+"""Keep the local MCP server inside the ragops-local plugin identical to src/ragops.
 
     python scripts/sync_plugin.py          # copy
     python scripts/sync_plugin.py --check  # exit 1 if the copy is stale
@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGET = Path("plugins/ragops/server/ragops")
+TARGET = Path("plugins/ragops-local/server/ragops")
 MODULES = (
     "engine.py",
     "evaluators.py",
