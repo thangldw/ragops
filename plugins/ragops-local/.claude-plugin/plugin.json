@@ -1,6 +1,6 @@
 {
   "name": "ragops-local",
-  "version": "2.8.1",
+  "version": "2.9.0",
   "description": "Local MCP server that checks AI answers against their sources and compares two versions of an AI system.",
   "author": {
     "name": "Thang Luu",

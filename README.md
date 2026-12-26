@@ -83,7 +83,7 @@ ragops gate-v2 --scenario gate/scenario.json --baseline gate/responses.json \
 Review the drafted policy before you rely on it. `gate-v2` exits with `2` on `BLOCK`. [Quick start with your own data](docs/quickstart-init.md)
 covers Langfuse, OpenAI and Anthropic logs.
 
-**Before every push, without CI** (in the next release, after 2.8.1). Git runs the gate on your computer and stops the push on `BLOCK`:
+**Before every push, without CI**. Git runs the gate on your computer and stops the push on `BLOCK`:
 
 ```bash
 ragops hook install --scenario gate/scenario.json --baseline gate/responses.json \
@@ -130,7 +130,7 @@ For checks based on meaning, import scores from another evaluator and calibrate 
 - **Evidence:** [Accuracy](docs/evaluator-accuracy.md) · [RAGTruth](docs/case-study-ragtruth.md) · [HaluEval](docs/case-study-halueval.md)
 - **Reference:** [Architecture](docs/ARCHITECTURE.md) · [Contracts](docs/CONTRACTS.md) · [Governance](docs/governance.md) ·
   [Operations](docs/OPERATIONS.md)
-- **Project:** [v2.8.1 release notes](docs/releases/v2.8.1.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
+- **Project:** [v2.9.0 release notes](docs/releases/v2.9.0.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
   [Support](SUPPORT.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Terms](TERMS.md)
 
 Teams that want to try a release gate on a real workflow can read the [pilot offer](docs/gtm/design-partner-offer.md).
