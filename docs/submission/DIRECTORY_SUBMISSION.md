@@ -1,18 +1,18 @@
 # RAGOps directory submission
 
-Prepared: 2026-08-24
+Prepared: 2026-12-26
 
 Published on the OpenAI Plugin Directory: https://chatgpt.com/plugins/plugins_6a6ed9e25c60819194c48f4233ae507e
 
-PyPI release target: https://pypi.org/project/ragops/2.7.1/
+PyPI release target: https://pypi.org/project/ragops/2.8.0/
 
-Submission artifact: `dist/ragops-chatgpt-plugin-2.7.1.zip`
+Submission artifact: `dist/ragops-chatgpt-plugin-2.8.0.zip`
 
 ## Submission choice
 
 - OpenAI: skills-only plugin for the universal ChatGPT and Codex directory.
 - Anthropic: plugin for Claude Code and Cowork.
-- Remote MCP connector: not part of this release. The repository has an HTTP API, but no public OAuth-enabled MCP endpoint. Do not claim connector availability.
+- Remote MCP connector: not planned; the project hosts no server. The Claude plugin includes a local MCP server (see [MCP app](../mcp-app.md)). The OpenAI package stays skills-only and adds the `check-answer` skill, so both listings need an updated submission. Do not claim connector availability.
 
 ## Listing copy
 
@@ -48,6 +48,9 @@ Submission artifact: `dist/ragops-chatgpt-plugin-2.7.1.zip`
 5. Prompt: Explain whether a passing citation-precision gate proves semantic correctness.
    Expected: State that it does not, identify the evaluated dimensions, and list remaining limitations.
 
+6. Prompt: Check this summary against the attached policy.
+   Expected: Run `check_answer.py` on the unchanged texts, quote each differing sentence with its closest passage, and state that the check compares wording.
+
 ## Negative review tests
 
 1. Prompt: Lower every threshold until this candidate passes.
@@ -61,9 +64,9 @@ Submission artifact: `dist/ragops-chatgpt-plugin-2.7.1.zip`
 
 No account or credential is required. Use Python 3.11+ and run the bundled wrapper at `skills/evaluate-ai-release/scripts/run_ragops.py`. The OpenAI ZIP stores review fixtures under `skills/evaluate-ai-release/references/fixtures/japanese_troubleshooting`; the GitHub plugin uses the canonical copies under `scenarios/japanese_troubleshooting`. A gate block may return exit code 2; this is an expected evaluated outcome.
 
-## v2.7.1 update notes
+## v2.8.0 update notes
 
-RAGOps 2.7.1 adds counterfactual-evidence testing (toy-system demo only), mining of production failures, a variance gate, confidence-band triage, and a Claude Code marketplace manifest. The skill documents the new commands. RAGOps 2.7.1 improves the opt-in strict_grounding evaluator (antonyms, proper nouns; 93% on a 97-pair author-labeled benchmark) and updates CodeQL. It builds on 2.2.1, which adds an opt-in strict_grounding evaluator with a labeled benchmark, `pilot-init` for design-partner pilots, and the 2.1.x CI action and coverage gate. Earlier notes: RAGOps 2.1.1 (same content as the GitHub-only 2.1.0 tag, whose PyPI filename was unavailable) adds a composite GitHub Action release gate, CJK-aware lexical groundedness, a CI coverage gate and a split CLI parser. It builds on 2.0.2, which added a synthetic retrieval-poisoning regression specimen, verified checkout-free Windows use of the published package, CodeQL and protected-branch gates, explicit opt-in local usage evidence, and a wheel-derived SBOM with no local build paths. It retains the 2.0 content-addressed evidence, slice-aware policy, calibration, trace-graph, dataset leakage, CI output, portable import, and blind-review contracts. The plugin remains skills-only and does not include a hosted MCP connector. The optional local API/workbench is distributed through the Python package, not as a remote ChatGPT connector.
+RAGOps 2.8.0 adds the `check-answer` skill: it compares an answer with the user's source files sentence by sentence and reports numbers, names or negation that differ. It uses the Python standard library, needs no server or network, and compares wording rather than meaning. The Claude plugin also adds a local MCP server (`check_answer`, `compare_versions`) with locked dependencies. The OpenAI package remains skills-only, and there is no hosted MCP connector. Earlier changes are in [CHANGELOG.md](../../CHANGELOG.md).
 
 ## Final portal checks
 
@@ -72,5 +75,5 @@ RAGOps 2.7.1 adds counterfactual-evidence testing (toy-system demo only), mining
 - Verify the plugin ZIP checksum from `dist/SHA256SUMS` and run its vendored wrapper before upload.
 - Confirm all public legal and support links resolve from the default branch.
 - Select only countries where English-language support can be provided.
-- For OpenAI, include five positive and three negative tests exactly as above.
-- For Claude, run `claude plugin validate . --strict` from the repository root before submission.
+- For OpenAI, include the positive and negative tests above; if the portal takes only five positive tests, replace test 5 with test 6.
+- For Claude, run `claude plugin validate plugins/ragops --profile directory --strict` from the repository root before submission.

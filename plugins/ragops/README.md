@@ -4,7 +4,11 @@ Gate RAG and agent releases with evidence. The `evaluate-ai-release` skill drive
 [RAGOps](https://github.com/thangldw/ragops) command-line tool: compare a candidate with an accepted baseline,
 localize regressions, and get a verifiable PASS, WARN or BLOCK. It runs locally and needs no AI provider.
 
-Requirements: Python 3.11+ and `pip install ragops` (see https://pypi.org/project/ragops/).
+It also includes a local MCP server that checks an answer sentence by sentence against its sources
+(`check_answer`) and compares two versions of an AI system (`compare_versions`). The server runs over stdio, makes
+no network calls and stores nothing. On first start, uv downloads its locked Python packages from PyPI.
+
+Requirements: Python 3.11+; [uv](https://docs.astral.sh/uv/) for the MCP server; `pip install ragops` for the skill (see https://pypi.org/project/ragops/).
 
 Install: `/plugin marketplace add thangldw/ragops`, then `/plugin install ragops@ragops`.
 

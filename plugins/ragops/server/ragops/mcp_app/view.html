@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAGOps review</title>
+<style>
+:root{color-scheme:light;--bg:var(--color-background-primary,#fff);--soft:var(--color-background-secondary,#f3f5f8);--ink:var(--color-text-primary,#1b2430);--quiet:var(--color-text-secondary,#566173);--line:var(--color-border-primary,#d5dbe4);--red:#b3261e;--amber:#8a5a00;--green:#17693f;--focus:#2463c4}
+:root[data-theme=dark]{color-scheme:dark;--bg:var(--color-background-primary,#1d2026);--soft:var(--color-background-secondary,#282c34);--ink:var(--color-text-primary,#edf0f5);--quiet:var(--color-text-secondary,#a9b3c2);--line:var(--color-border-primary,#3c434f);--red:#ff9d94;--amber:#f0bf62;--green:#7fd6a4;--focus:#8ab8ff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.6 var(--font-sans,system-ui,-apple-system,"Segoe UI",sans-serif)}
+main{padding:18px 20px 16px}
+h1{font-size:20px;line-height:1.3;font-weight:600;margin:0 0 4px;text-wrap:balance}
+p{margin:0}
+.quiet{color:var(--quiet);font-size:13px;line-height:1.5}
+.answer{font-size:16px;line-height:1.85;margin:16px 0;max-width:72ch;overflow-wrap:anywhere}
+.answer p+p{margin-top:12px}
+.s{font:inherit;color:inherit;cursor:pointer;border-radius:3px;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-skip-ink:none}
+.s[data-k=bad]{text-decoration:underline wavy var(--red) 1.5px}
+.s[data-k=ask]{text-decoration:underline dotted var(--amber) 2.5px}
+.s:hover,.s[aria-pressed=true]{background:var(--soft);box-shadow:0 0 0 3px var(--soft)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.note{border-left:3px solid var(--line);padding:2px 0 2px 14px;margin:0 0 18px;max-width:72ch}
+.note[data-k=bad]{border-color:var(--red)}.note[data-k=ask]{border-color:var(--amber)}.note[data-k=ok]{border-color:var(--green)}
+.note strong{font-weight:600}
+.note[data-k=bad] strong{color:var(--red)}.note[data-k=ask] strong{color:var(--amber)}.note[data-k=ok] strong{color:var(--green)}
+blockquote{margin:8px 0 4px;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+button.b{font:inherit;font-size:14px;font-weight:500;min-height:36px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button.b:hover{background:var(--soft)}
+button.b.main{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button.b.main:hover{opacity:.88}
+button.b:disabled{opacity:.5;cursor:default}
+textarea{width:100%;min-height:150px;font:inherit;line-height:1.6;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:14px 0 10px;resize:vertical}
+details.case{border-top:1px solid var(--line)}
+details.case>summary{cursor:pointer;padding:11px 0;display:flex;gap:12px;justify-content:space-between;align-items:baseline}
+details.case>summary::-webkit-details-marker{display:none}
+.change{white-space:nowrap;font-size:13px;font-weight:600;color:var(--quiet)}
+.change[data-k=worse]{color:var(--red)}.change[data-k=better]{color:var(--green)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pair .answer{margin:4px 0 12px;font-size:15px;line-height:1.75}
+.cases{margin:16px 0;border-bottom:1px solid var(--line)}
+@media(max-width:560px){main{padding:14px}.pair{grid-template-columns:1fr;gap:4px}}
+</style>
+</head>
+<body>
+<main id="app"><p class="quiet" role="status">Checking…</p></main>
+<script>
+(function () {
+  'use strict';
+  var app = document.getElementById('app');
+  var pending = {}, nextId = 1, caps = {}, input = null, data = null;
+  var KIND = { match: 'ok', different_detail: 'bad', conflict: 'bad', not_found: 'ask', not_checked: 'none' };
+  var LABEL = {
+    match: 'Matches the source', different_detail: 'Different detail', conflict: 'Conflicts with the source',
+    not_found: 'Not found in the sources', not_checked: 'Not checked'
+  };
+
+  function post(message) { message.jsonrpc = '2.0'; window.parent.postMessage(message, '*'); }
+  function request(method, params) {
+    return new Promise(function (resolve, reject) {
+      var id = nextId++;
+      pending[id] = { resolve: resolve, reject: reject };
+      post({ id: id, method: method, params: params });
+    });
+  }
+  // Text always goes through textContent: answers and sources are untrusted.
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (key) {
+      if (key === 'onclick') { node.addEventListener('click', attrs[key]); }
+      else if (attrs[key] !== undefined) { node.setAttribute(key, attrs[key]); }
+    });
+    [].concat(children === undefined ? [] : children).forEach(function (child) {
+      if (child) { node.append(child); }
+    });
+    return node;
+  }
+  function plural(count, word) { return count + ' ' + word + (count === 1 ? '' : 's'); }
+  function show() { app.replaceChildren.apply(app, [].slice.call(arguments).filter(Boolean)); }
+
+  function answerBlock(check) {
+    var note = el('div', { 'class': 'note', 'aria-live': 'polite' });
+    var body = el('div', { 'class': 'answer' });
+    var line = el('p'), spans = [];
+    function pick(index) {
+      var claim = check.claims[index];
+      spans.forEach(function (span, i) { span.setAttribute('aria-pressed', String(i === index)); });
+      note.setAttribute('data-k', KIND[claim.status]);
+      note.replaceChildren(
+        el('p', {}, [el('strong', {}, LABEL[claim.status]), document.createTextNode('. ' + claim.reason)]));
+      if (claim.passage) {
+        note.append(el('blockquote', {}, claim.passage.text),
+          el('p', { 'class': 'quiet' }, 'Closest passage, from ' + claim.passage.source));
+      }
+    }
+    check.claims.forEach(function (claim, index) {
+      if (claim.new_paragraph && line.childNodes.length) { body.append(line); line = el('p'); }
+      var span = el('span', {
+        'class': 's', role: 'button', tabindex: '0', 'data-k': KIND[claim.status],
+        'aria-label': claim.text + ' ' + LABEL[claim.status], onclick: function () { pick(index); }
+      }, claim.text);
+      span.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(index); }
+      });
+      spans.push(span);
+      line.append(span, ' ');
+    });
+    body.append(line);
+    var first = check.claims.findIndex(function (c) { return KIND[c.status] === 'bad'; });
+    if (first < 0) { first = check.claims.findIndex(function (c) { return KIND[c.status] === 'ask'; }); }
+    pick(first < 0 ? 0 : first);
+    return [body, note];
+  }
+
+  function headline(check) {
+    var bad = check.counts.different_detail + check.counts.conflict, ask = check.counts.not_found;
+    if (bad) { return plural(bad, 'sentence') + ' may disagree with your sources'; }
+    if (ask) { return plural(ask, 'sentence') + (ask === 1 ? ' needs' : ' need') + ' a closer look'; }
+    return check.checked ? 'Every checked sentence matches your sources' : 'Nothing in this answer could be checked';
+  }
+
+  function renderAnswer(check, failure) {
+    var problems = check.checked - check.counts.match;
+    var row = el('div', { 'class': 'row' });
+    if (problems && caps.message) {
+      row.append(el('button', { 'class': 'b main', type: 'button', onclick: function (event) {
+        askForFix(check, event.currentTarget);
+      } }, 'Ask for a corrected answer'));
+    }
+    if (caps.serverTools && input && input.sources) {
+      row.append(el('button', { 'class': 'b', type: 'button', onclick: function () { edit(check); } }, 'Edit answer'));
+    }
+    show.apply(null, [
+      el('h1', {}, headline(check)),
+      el('p', { 'class': 'quiet' }, check.counts.match + ' of ' + plural(check.checked, 'checked sentence') +
+        ' match. Select a sentence to see the closest passage.')
+    ].concat(answerBlock(check), [
+      failure && el('p', { role: 'alert' }, failure),
+      row.childNodes.length ? row : null,
+      el('p', { 'class': 'quiet' }, check.limitation)
+    ]));
+  }
+
+  function askForFix(check, button) {
+    var list = check.claims.filter(function (c) { return KIND[c.status] === 'bad' || KIND[c.status] === 'ask'; })
+      .map(function (c) { return '- ' + c.text; }).join('\n');
+    button.disabled = true;
+    request('ui/message', { role: 'user', content: [{ type: 'text', text:
+      'Correct these sentences using only the sources I provided. Keep a sentence if the sources support it in ' +
+      'other words, and remove it if they do not. Then check the corrected answer again.\n' + list }] })
+      .then(function () { button.textContent = 'Correction requested'; })
+      .catch(function () { button.disabled = false; button.textContent = 'Could not send. Try again'; });
+  }
+
+  function edit(check) {
+    var area = el('textarea', { 'aria-label': 'Answer to check' });
+    area.value = input.answer;
+    var error = el('p', { role: 'alert' });
+    var run = el('button', { 'class': 'b main', type: 'button' }, 'Check answer');
+    run.addEventListener('click', function () {
+      if (!area.value.trim()) { error.textContent = 'Write an answer to check.'; return; }
+      run.disabled = true;
+      error.textContent = '';
+      var args = { answer: area.value, sources: input.sources };
+      request('tools/call', { name: 'check_answer', arguments: args }).then(function (result) {
+        if (result.isError || !result.structuredContent) { throw new Error(messageOf(result)); }
+        input = args;
+        data = result.structuredContent;
+        renderAnswer(data);
+        if (caps.updateModelContext) {
+          request('ui/update-model-context', { content: [{ type: 'text', text:
+            'The user edited the answer in the review and checked it again. Current answer:\n' + args.answer +
+            '\n\n' + messageOf(result) }] }).catch(function () {});
+        }
+      }).catch(function (reason) {
+        run.disabled = false;
+        error.textContent = (reason && reason.message) || 'The check did not run. Try again.';
+      });
+    });
+    show(el('h1', {}, 'Edit answer'), area, error, el('div', { 'class': 'row' }, [run,
+      el('button', { 'class': 'b', type: 'button', onclick: function () { renderAnswer(check); } }, 'Cancel')]));
+    area.focus();
+  }
+
+  function renderComparison(result) {
+    var rank = { worse: 0, better: 1, same: 2 };
+    var word = { worse: 'Got worse', better: 'Improved', same: 'No change' };
+    var worse = result.cases.filter(function (c) { return c.change === 'worse'; }).length;
+    var list = el('div', { 'class': 'cases' });
+    result.cases.slice().sort(function (a, b) {
+      return (b.new_conflict - a.new_conflict) || (rank[a.change] - rank[b.change]);
+    }).forEach(function (item, index) {
+      var box = el('details', { 'class': 'case' }, [
+        el('summary', {}, [el('span', {}, item.question || item.id),
+          el('span', { 'class': 'change', 'data-k': item.change }, item.new_conflict ? 'New conflict' : word[item.change])]),
+        el('div', { 'class': 'pair' }, [
+          el('div', {}, [el('p', { 'class': 'quiet' }, 'Current version')].concat(answerBlock(item.baseline))),
+          el('div', {}, [el('p', { 'class': 'quiet' }, 'New version')].concat(answerBlock(item.candidate)))])
+      ]);
+      if (index === 0 && item.change === 'worse') { box.open = true; }
+      list.append(box);
+    });
+    var pass = result.decision === 'PASS';
+    show(
+      el('h1', {}, pass ? 'Pass: no blocking regression found' : 'Block: the new version is a step back'),
+      el('p', { 'class': 'quiet' }, (result.reasons.length ? result.reasons.join(' ') :
+        worse ? plural(worse, 'answer') + ' got worse, within the allowed limits.' :
+        'None of ' + plural(result.cases.length, 'answer') + ' got worse.')),
+      list, el('p', { 'class': 'quiet' }, result.limitation));
+  }
+
+  function messageOf(result) {
+    return (result.content || []).filter(function (c) { return c.type === 'text'; })
+      .map(function (c) { return c.text; }).join('\n') || 'The check did not run.';
+  }
+  function render(result) {
+    if (result.isError || !result.structuredContent) {
+      show(el('h1', {}, 'The check did not run'), el('p', {}, messageOf(result)));
+      return;
+    }
+    data = result.structuredContent;
+    if (data.decision) { renderComparison(data); } else { renderAnswer(data); }
+  }
+  function applyContext(context) {
+    if (!context) { return; }
+    if (context.theme) { document.documentElement.setAttribute('data-theme', context.theme); }
+    var variables = (context.styles && context.styles.variables) || {};
+    Object.keys(variables).forEach(function (name) {
+      if (name.indexOf('--') === 0 && variables[name]) { document.documentElement.style.setProperty(name, variables[name]); }
+    });
+  }
+
+  window.addEventListener('message', function (event) {
+    var message = event.data;
+    if (event.source !== window.parent || !message || message.jsonrpc !== '2.0') { return; }
+    if (message.id !== undefined && !message.method) {
+      var call = pending[message.id];
+      delete pending[message.id];
+      if (call) { message.error ? call.reject(new Error(message.error.message)) : call.resolve(message.result); }
+      return;
+    }
+    var params = message.params || {};
+    if (message.method === 'ui/notifications/tool-input') { input = params.arguments || null; if (data && !data.decision) { renderAnswer(data); } }
+    else if (message.method === 'ui/notifications/tool-result') { render(params); }
+    else if (message.method === 'ui/notifications/tool-cancelled') { show(el('p', {}, 'The check was cancelled.')); }
+    else if (message.method === 'ui/notifications/host-context-changed') { applyContext(params); }
+    else if (message.method === 'ui/resource-teardown' || message.method === 'ping') { post({ id: message.id, result: {} }); }
+    else if (message.id !== undefined) { post({ id: message.id, error: { code: -32601, message: 'Method not found' } }); }
+  });
+
+  if (window.matchMedia('(prefers-color-scheme: dark)').matches) { document.documentElement.setAttribute('data-theme', 'dark'); }
+  request('ui/initialize', {
+    protocolVersion: '2026-01-26', appCapabilities: { availableDisplayModes: ['inline'] },
+    appInfo: { name: 'ragops-review', version: '1' }
+  }).then(function (result) {
+    caps = result.hostCapabilities || {};
+    applyContext(result.hostContext);
+    post({ method: 'ui/notifications/initialized', params: {} });
+    var last = 0;
+    new ResizeObserver(function () {
+      var height = Math.ceil(app.getBoundingClientRect().height);
+      if (height !== last) { last = height; post({ method: 'ui/notifications/size-changed', params: { width: window.innerWidth, height: height } }); }
+    }).observe(app);
+  }).catch(function () { show(el('p', {}, 'This view could not connect to the chat. The result is in the message.')); });
+})();
+</script>
+</body>
+</html>

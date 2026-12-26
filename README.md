@@ -25,8 +25,8 @@ and emits one canonical `PASS`, `WARN` or `BLOCK` decision across JSON, Markdown
 GitHub Summary. The dependency-free core performs no network calls. Optional adapters import vendor
 exports; the API/workbench ships in the wheel through the `api` extra.
 
-**Latest release:** [v2.7.1](https://github.com/thangldw/ragops/releases/tag/v2.7.1)
-([release notes](docs/releases/v2.7.1.md), [PyPI](https://pypi.org/project/ragops/)). `main` may contain
+**Latest release:** [v2.8.0](https://github.com/thangldw/ragops/releases/tag/v2.8.0)
+([release notes](docs/releases/v2.8.0.md), [PyPI](https://pypi.org/project/ragops/)). `main` may contain
 later changes (see [CHANGELOG.md](CHANGELOG.md)); they do not replace the published artifact or its
 recorded verification.
 
@@ -61,8 +61,23 @@ installed entry-point adapters.
 On Claude Code 2.1.275 or later this works in one step:
 `/plugin install ragops --marketplace thangldw/ragops`. Details: [docs/claude-plugin.md](docs/claude-plugin.md).
 
-The repository is a skills-only plugin for ChatGPT, Codex, Claude Code and Cowork. It does not include a
+The ChatGPT and Codex package contains skills only. The Claude plugin adds a local MCP server. There is no
 hosted MCP connector. See the [directory submission package](docs/submission/DIRECTORY_SUBMISSION.md).
+
+## Check answers inside the chat
+
+RAGOps shows which sentences of an answer match their sources and which need review, and compares two
+versions of an AI system. Everything runs on your computer: no account, hosted server or fee.
+
+| Where | How |
+| --- | --- |
+| Claude Code, Cowork on your computer | Install the plugin above; it includes the local server (needs [uv](https://docs.astral.sh/uv/)) |
+| Claude Desktop chat | Open the `.mcpb` file from a [release](https://github.com/thangldw/ragops/releases) |
+| Codex | `codex mcp add ragops -- ragops mcp` after installing `ragops[mcp]` |
+| ChatGPT | The `check-answer` skill in the plugin |
+| Terminal | `ragops check-answer --answer summary.md --source policy.md` |
+
+Setup and limits: [MCP app](docs/mcp-app.md).
 
 ## Workflows
 
@@ -96,7 +111,7 @@ Mutation testing and other conventions are in [CONTRIBUTING.md](CONTRIBUTING.md)
 
 [Architecture](docs/ARCHITECTURE.md) · [Contracts](docs/CONTRACTS.md) · [Governance](docs/governance.md) ·
 [Operations](docs/OPERATIONS.md) · [Production loop](docs/production-loop.md) ·
-[Counterfactual test](docs/counterfactual-test.md) · [Evaluator accuracy](docs/evaluator-accuracy.md)
+[MCP app](docs/mcp-app.md) · [Counterfactual test](docs/counterfactual-test.md) · [Evaluator accuracy](docs/evaluator-accuracy.md)
 
 [Privacy](PRIVACY.md) · [Terms](TERMS.md) · [Support](SUPPORT.md) · [Security](SECURITY.md)
 
