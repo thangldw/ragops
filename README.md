@@ -83,7 +83,7 @@ ragops gate-v2 --scenario gate/scenario.json --baseline gate/responses.json \
 Review the drafted policy before you rely on it. `gate-v2` exits with `2` on `BLOCK`. [Quick start with your own data](docs/quickstart-init.md)
 covers Langfuse, OpenAI and Anthropic logs.
 
-**Before every push, without CI**. Git runs the gate on your computer and stops the push on `BLOCK`:
+**Before every push, without CI.** Git runs the gate on your computer and stops the push on `BLOCK`:
 
 ```bash
 ragops hook install --scenario gate/scenario.json --baseline gate/responses.json \

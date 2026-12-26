@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Removed the release notes for 2.8.0 and 2.8.1; this changelog covers them.
+
 ## [2.9.0] - 2026-12-26
 
 - New `ragops hook install --scenario S --baseline B --candidate C --policy P [--chain]` and `ragops hook uninstall`: install a git `pre-push` hook that runs `ragops gate-v2` locally and blocks the push only on `BLOCK`, for teams that gate on their own machines instead of in CI. It honors a `core.hooksPath` inside the repository and refuses one shared between repositories, validates the policy before writing, never overwrites a hook it did not write (`--chain` keeps the existing hook and runs it first; uninstall restores it) and writes the decision to `.git/ragops-pre-push.json`. Gate semantics are unchanged.
