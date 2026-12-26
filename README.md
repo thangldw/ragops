@@ -130,7 +130,7 @@ For checks based on meaning, import scores from another evaluator and calibrate 
 - **Evidence:** [Accuracy](docs/evaluator-accuracy.md) · [RAGTruth](docs/case-study-ragtruth.md) · [HaluEval](docs/case-study-halueval.md)
 - **Reference:** [Architecture](docs/ARCHITECTURE.md) · [Contracts](docs/CONTRACTS.md) · [Governance](docs/governance.md) ·
   [Operations](docs/OPERATIONS.md)
-- **Project:** [v2.9.0 release notes](docs/releases/v2.9.0.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
+- **Project:** [v2.10.0 release notes](docs/releases/v2.10.0.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
   [Support](SUPPORT.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Terms](TERMS.md)
 
 Teams that want to try a release gate on a real workflow can read the [pilot offer](docs/gtm/design-partner-offer.md).
