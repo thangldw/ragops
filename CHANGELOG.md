@@ -8,7 +8,7 @@
 - Rewrote the README around two tasks, checking an answer and gating a release, with screenshots of the current screens.
 - Release verification refuses a source distribution that contains files not in git. The 2.8.1 source distribution included copies of the public 2.8.0 release files, which only made it larger; the wheel is not affected.
 - Removed old release notes (this changelog covers them), outdated demo images and their scripts, and an unused copy of the workbench page.
-- Removed the GitHub releases and tags before 2.8.1. Older published versions stay on PyPI (2.0.0, 2.1.0 and 2.2.0 are not there). A workflow pinned to an older tag of this action must move to `v2.9.0` or to a commit SHA.
+- Removed the GitHub releases and tags before 2.9.0. Older published versions stay on PyPI (2.0.0, 2.1.0 and 2.2.0 are not there). A workflow pinned to an older tag of this action must move to `v2.9.0` or to a commit SHA.
 
 ## [2.8.1] - 2026-12-26
 
