@@ -83,6 +83,16 @@ ragops gate-v2 --scenario gate/scenario.json --baseline gate/responses.json \
 Review the drafted policy before you rely on it. `gate-v2` exits with `2` on `BLOCK`. [Quick start with your own data](docs/quickstart-init.md)
 covers Langfuse, OpenAI and Anthropic logs.
 
+**Before every push, without CI** (in the next release, after 2.8.1). Git runs the gate on your computer and stops the push on `BLOCK`:
+
+```bash
+ragops hook install --scenario gate/scenario.json --baseline gate/responses.json \
+  --candidate candidate.json --policy policy.toml
+```
+
+It checks the answers recorded in the candidate file, so record them again after you change your system.
+`git push --no-verify` skips it once, and `ragops hook uninstall` removes it.
+
 **In CI.** Use the [GitHub Action](docs/examples/github-action-release-gate.yml) or the
 [GitLab example](docs/examples/gitlab-ci-ragops.yml). Results are also written as JUnit, SARIF and a job summary.
 

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- New `ragops hook install --scenario S --baseline B --candidate C --policy P [--chain]` and `ragops hook uninstall`: install a git `pre-push` hook that runs `ragops gate-v2` locally and blocks the push only on `BLOCK`, for teams that gate on their own machines instead of in CI. It honors a `core.hooksPath` inside the repository and refuses one shared between repositories, validates the policy before writing, never overwrites a hook it did not write (`--chain` keeps the existing hook and runs it first; uninstall restores it) and writes the decision to `.git/ragops-pre-push.json`. Gate semantics are unchanged.
 - Rewrote the README around two tasks, checking an answer and gating a release, with screenshots of the current screens.
 - Release verification refuses a source distribution that contains files not in git. The 2.8.1 source distribution included copies of the public 2.8.0 release files, which only made it larger; the wheel is not affected.
 - Removed old release notes (this changelog covers them), outdated demo images and their scripts, and an unused copy of the workbench page.
