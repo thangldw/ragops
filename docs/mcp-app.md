@@ -21,7 +21,7 @@ Your chat application still handles the text you give it under its own terms.
 
 ```text
 /plugin marketplace add thangldw/ragops
-/plugin install ragops@ragops
+/plugin install ragops-local@ragops
 ```
 
 The plugin contains the server. The first start downloads its locked Python packages from PyPI; later starts
@@ -74,10 +74,11 @@ accepts 50 cases totalling 400,000 characters. Larger suites belong in the CLI.
 
 ## For maintainers
 
-- `plugins/ragops/server/` is a copy of the modules it needs from `src/ragops`. Run
+- `plugins/ragops-local/server/` is a copy of the modules it needs from `src/ragops`. Run
   `python scripts/sync_plugin.py` after changing them; a test fails when the copy is stale.
-- After changing `plugins/ragops/pyproject.toml`, run `uv lock` in that folder.
+- After changing `plugins/ragops-local/pyproject.toml`, run `uv lock` in that folder.
 - `scripts/local_release.py verify` builds the `.mcpb` file and the ChatGPT package.
-- Claude's directory accepts a local server inside a plugin and no longer accepts `.mcpb` files. ChatGPT's
+- Claude's directory accepts a local server only from Verified organizations and no longer accepts `.mcpb` files,
+  so `ragops-local` is installed from this repository's marketplace. ChatGPT's
   directory requires a public HTTPS server for MCP, so that package stays skills-only.
 - Change the version suffix in `VIEW_URI` whenever the view changes incompatibly, because hosts cache it.

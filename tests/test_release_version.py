@@ -21,6 +21,7 @@ def test_plugin_manifests_match_package_version() -> None:
         for path in (
             ".codex-plugin/plugin.json",
             "plugins/ragops/.claude-plugin/plugin.json",
+            "plugins/ragops-local/.claude-plugin/plugin.json",
             ".kimi-plugin/plugin.json",
         )
     }

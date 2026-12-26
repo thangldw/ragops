@@ -1,4 +1,4 @@
-"""Local MCP server for the RAGOps plugin. Runs over stdio and makes no network calls."""
+"""Local MCP server for the ragops-local plugin. Runs over stdio and makes no network calls."""
 
 import sys
 from pathlib import Path
