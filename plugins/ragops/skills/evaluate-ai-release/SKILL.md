@@ -7,6 +7,10 @@ description: Evaluate a RAG system or AI-agent release against an accepted basel
 
 Use RAGOps as a deterministic evaluator. It runs through the `ragops` command-line tool, which this plugin does not bundle: install it once with `pip install ragops` (Python 3.11+; see https://pypi.org/project/ragops/) and confirm with `ragops --version`. If it is missing, tell the user and ask before installing anything. Treat its result as release evidence, not as proof that a system is universally correct or safe.
 
+## Nothing supplied yet
+
+If the user has no scenario and recorded runs, do not stop at a list of required files or start with an installation. Ask for a few questions with their old and new answers, pasted in the chat. Compare them by reading: point out lost citations, changed numbers and answers that got worse, and say that this is a first look and not a release gate. If the user only has one answer and its source, use the `check-answer` skill.
+
 ## Workflow
 
 1. Identify the scenario, candidate responses or traces, accepted baseline, and policy thresholds. Do not invent missing fixtures.

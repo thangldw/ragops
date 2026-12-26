@@ -1,4 +1,4 @@
 interface:
   display_name: "Check an Answer"
   short_description: "Find details your documents do not back up"
-  default_prompt: "Use $check-answer to check this summary against the attached document."
+  default_prompt: "Use $check-answer to show me, with a short example, how wrong details in a summary are found."

@@ -4,9 +4,9 @@ Prepared: 2026-12-26
 
 Published on the OpenAI Plugin Directory: https://chatgpt.com/plugins/plugins_6a6ed9e25c60819194c48f4233ae507e
 
-PyPI release target: https://pypi.org/project/ragops/2.9.0/
+PyPI release target: https://pypi.org/project/ragops/2.10.0/
 
-Submission artifact: `dist/ragops-chatgpt-plugin-2.9.0.zip`
+Submission artifact: `dist/ragops-chatgpt-plugin-2.10.0.zip`
 
 ## Submission choice
 

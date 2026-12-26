@@ -7,6 +7,18 @@ description: Evaluate a RAG system or AI-agent release against an accepted basel
 
 Use RAGOps as a deterministic evaluator. Treat its result as release evidence, not as proof that a system is universally correct or safe.
 
+## Nothing supplied yet
+
+If the user wants to see how this works, or has no scenario and recorded runs, do not stop at a list of required files. Run the bundled sample:
+
+```bash
+python3 scripts/run_ragops.py compare --scenario references/fixtures/japanese_troubleshooting/benchmark-v0.2.json --baseline references/fixtures/japanese_troubleshooting/benchmark-baseline.json --candidate references/fixtures/japanese_troubleshooting/benchmark-regressed.json --format markdown
+```
+
+In a source checkout the files are in `scenarios/japanese_troubleshooting/` at the repository root. Exit code `2` is expected: the sample is blocked on purpose. Say first that it is made-up sample data and not the user's system. Explain in plain words which checks failed and name one case that caused it. If Python 3.11 is missing, explain the sample from its files and say that the tool did not run.
+
+Then ask for the easiest next input: a few questions with their old and new answers, pasted in the chat. If the user only has one answer and its source, use the `check-answer` skill.
+
 ## Workflow
 
 1. Identify the scenario, candidate responses or traces, accepted baseline, and policy thresholds. Do not invent missing fixtures.

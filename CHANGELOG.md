@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-27
+
+- ChatGPT and Claude plugins: both skills accept pasted text and show a sample when nothing is supplied. The starter prompts no longer need attached files.
+- Fixed `check-answer` and strict grounding reporting a name as missing when the source sentence starts with that name.
 - Removed the release notes for 2.8.0 and 2.8.1; this changelog covers them.
 
 ## [2.9.0] - 2026-12-26

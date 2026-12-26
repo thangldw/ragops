@@ -235,7 +235,7 @@ def _match_clause(
     found = best_index if best_overlap > 0 else None
     if best_overlap >= 0.5:
         best = sentences[best_index]
-        missing = _critical(clause) - _critical(best)
+        missing = _critical(clause) - _critical(best) - _first_name(best)
         if missing:
             return ClaimMatch("number", clause, found, tuple(sorted(missing)))
         if (
@@ -291,6 +291,13 @@ def _critical(value: str) -> set[str]:
     words = normalized.split(maxsplit=1)
     proper = {m.casefold() for m in CAPITALIZED_RE.findall(words[1] if len(words) > 1 else "")}
     return numbers | {m.casefold() for m in SINGLE_CHAR_RE.findall(normalized)} | proper
+
+
+def _first_name(value: str) -> set[str]:
+    """The capitalized first word. `_critical` skips it because any sentence starts with a
+    capital, but a name the claim uses is not missing when the evidence starts with it."""
+    match = CAPITALIZED_RE.match(unicodedata.normalize("NFKC", value).lstrip("\"'“‘([ "))
+    return {match.group().casefold()} if match else set()
 
 
 def _has_term(text: str, term: str) -> bool:
