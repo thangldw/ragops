@@ -5,6 +5,7 @@
 - Rewrote the README around two tasks, checking an answer and gating a release, with screenshots of the current screens.
 - Release verification refuses a source distribution that contains files not in git. The 2.8.1 source distribution included copies of the public 2.8.0 release files, which only made it larger; the wheel is not affected.
 - Removed old release notes (this changelog covers them), outdated demo images and their scripts, and an unused copy of the workbench page.
+- GitHub keeps only the latest release and its tag. Older published versions stay on PyPI (2.0.0, 2.1.0 and 2.2.0 were never there). A workflow pinned to an older tag of this action must move to `v2.8.1` or to a commit SHA.
 
 ## [2.8.1] - 2026-12-26
 
@@ -128,9 +129,3 @@
 - Consolidated deterministic and statistical evaluation, policy comparison, provenance diagnosis, offline evidence and API/CLI adapters into one stable baseline.
 - Removed all repository-owned GitHub Actions; release gates remain available through the local CLI and API.
 - Standardized the public tag and package version at `v1.0.0`.
-
-[2.0.2]: https://github.com/thangldw/ragops/releases/tag/v2.0.2
-[2.0.1]: https://github.com/thangldw/ragops/releases/tag/v2.0.1
-[2.0.0]: https://github.com/thangldw/ragops/releases/tag/v2.0.0
-[1.2.0]: https://github.com/thangldw/ragops/releases/tag/v1.2.0
-[1.0.0]: https://github.com/thangldw/ragops/releases/tag/v1.0.0
