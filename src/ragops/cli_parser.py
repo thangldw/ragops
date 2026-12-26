@@ -152,6 +152,16 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--reload", action="store_true")
+    mcp = commands.add_parser("mcp", help="Run the optional MCP app for ChatGPT and Claude")
+    mcp.add_argument("--transport", choices=("stdio", "http"), default="stdio")
+    mcp.add_argument("--host", default="127.0.0.1", help="HTTP bind address")
+    mcp.add_argument("--port", type=int, default=8080, help="HTTP port; the endpoint is /mcp")
+    mcp.add_argument(
+        "--allowed-host",
+        action="append",
+        default=[],
+        help="Public hostname to accept over HTTP (repeatable); required unless bound to loopback",
+    )
     demo_parser = commands.add_parser("demo", help="Generate a credential-free release-gate demo")
     demo_parser.add_argument("--output", default="ragops-demo")
     demo_parser.add_argument(
@@ -361,6 +371,14 @@ def build_parser() -> argparse.ArgumentParser:
     trend_parser.add_argument("--scenario-id", required=True)
     trend_parser.add_argument("--metric", required=True)
     trend_parser.add_argument("--limit", type=int, default=50)
+    check_parser = commands.add_parser(
+        "check-answer", help="Check an answer sentence by sentence against source files"
+    )
+    check_parser.add_argument("--answer", required=True, help="UTF-8 text or Markdown file")
+    check_parser.add_argument(
+        "--source", action="append", required=True, help="UTF-8 text or Markdown file (repeatable)"
+    )
+    check_parser.add_argument("--format", choices=("text", "json"), default="text")
     inspect_parser = commands.add_parser("inspect", help="Inspect scenario benchmark coverage")
     inspect_parser.add_argument("--scenario", required=True)
     workspace_create = commands.add_parser("workspace-create", help="Create an alpha workspace")

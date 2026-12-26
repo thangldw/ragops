@@ -7,8 +7,8 @@ description: Assess RAGOps release readiness, run its quality gates, and produce
 
 Use to prepare owner acceptance. It does not authorize publication.
 
-1. Read `docs/product/requirements.md`, `docs/architecture/decisions.md`,
-   `docs/project/status.md`, and `CHANGELOG.md`.
+1. Read `docs/OPERATIONS.md`, `CHANGELOG.md`, and the release notes for the
+   version under review.
 2. Verify version consistency and supported Python versions where available.
 3. Run lint, full tests, schema checks, PASS/BLOCK samples, API health/evaluate,
    package build, and clean install.

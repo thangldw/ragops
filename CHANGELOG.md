@@ -2,7 +2,26 @@
 
 ## [Unreleased]
 
-- New `ragops hook install --scenario S --baseline B --candidate C --policy P [--chain]` and `ragops hook uninstall`: install a git `pre-push` hook that runs `ragops gate-v2` locally and blocks the push only on `BLOCK`, for teams that gate on their own machines instead of in CI. It honors `core.hooksPath`, validates the policy before writing, never overwrites a hook it did not write (`--chain` keeps the existing hook and runs it first; uninstall restores it) and writes the decision to `.git/ragops-pre-push.json`. Gate semantics are unchanged.
+- New `ragops hook install --scenario S --baseline B --candidate C --policy P [--chain]` and `ragops hook uninstall`: install a git `pre-push` hook that runs `ragops gate-v2` locally and blocks the push only on `BLOCK`, for teams that gate on their own machines instead of in CI. It honors a `core.hooksPath` inside the repository and refuses one shared between repositories, validates the policy before writing, never overwrites a hook it did not write (`--chain` keeps the existing hook and runs it first; uninstall restores it) and writes the decision to `.git/ragops-pre-push.json`. Gate semantics are unchanged.
+- Rewrote the README around two tasks, checking an answer and gating a release, with screenshots of the current screens.
+- Release verification refuses a source distribution that contains files not in git. The 2.8.1 source distribution included copies of the public 2.8.0 release files, which only made it larger; the wheel is not affected.
+- Removed old release notes (this changelog covers them), outdated demo images and their scripts, and an unused copy of the workbench page.
+- GitHub keeps only the latest release and its tag. Older published versions stay on PyPI (2.0.0, 2.1.0 and 2.2.0 were never there). A workflow pinned to an older tag of this action must move to `v2.8.1` or to a commit SHA.
+
+## [2.8.1] - 2026-12-26
+
+- The local MCP server moved out of the `ragops` Claude plugin into a new plugin, `ragops-local`, in the same marketplace. Claude's plugin directory accepts local servers and scripts only from Verified organizations, so `ragops` holds skills only again. If you used the server through the 2.8.0 plugin, run `/plugin install ragops-local@ragops`.
+- The `ragops` Claude plugin has a `check-answer` skill that uses the `ragops check-answer` command.
+- Release packages no longer pick up stray dotfiles: the 2.8.0 ChatGPT package contained a harmless `skills/.DS_Store`.
+
+## [2.8.0] - 2026-12-26
+
+- New optional MCP app (`pip install 'ragops[mcp]'`, `ragops mcp`) for ChatGPT, Claude and other MCP hosts, over stdio or stateless HTTP. `check_answer` compares an answer with its sources sentence by sentence; `compare_versions` returns PASS or BLOCK for two recorded versions. Both are read-only, return text and structured content, and share one interactive view where a sentence opens its closest passage and an answer can be edited and checked again. Everything runs on the user's computer; the project hosts no server. See `docs/mcp-app.md`.
+- The Claude plugin now includes that local MCP server with locked dependencies (needs `uv` and Python 3.11+). Releases also attach `ragops-VERSION.mcpb`, a one-click extension for Claude Desktop.
+- New `ragops check-answer --answer FILE --source FILE` (exit 2 on a conflict) and a self-contained `check-answer` skill in the ChatGPT plugin package, which needs no server or install.
+- `ragops.evaluators.match_claim` exposes the closest evidence sentence and missing details behind `strict_grounding`; scores are unchanged.
+- Fixed the container build: the `Dockerfile` did not copy `schemas/`, which the wheel build requires.
+- HTML release report: the case drill-down now compares each case with its baseline. A changed value shows the baseline struck through, then the candidate in green (better) or red (worse); findings the baseline did not have are tagged `new`, fixed findings are counted, cases missing from the baseline are tagged `new case`, and a line above the table says how many cases changed. Metrics, gates, JSON and Markdown are unchanged.
 - HTML release report: a fourth tile shows how many candidate cases have no findings (`clean/total`, amber when any case has findings), and drill-down rows with findings get an amber edge marker. Presentation only; metrics, gates, JSON and Markdown are unchanged.
 - HTML release report: the browser tab shows the outcome (`✅ PASS` / `⛔ FAIL`) and an inline SVG favicon (green check or red cross, data URI, no network request). Metrics, JSON and Markdown outputs are unchanged.
 - HTML report: failed gates are shown as red ✕ cards, and an all-pass run shows a green ✓ "Every gate passed" card (dark-mode aware).
@@ -111,9 +130,3 @@
 - Consolidated deterministic and statistical evaluation, policy comparison, provenance diagnosis, offline evidence and API/CLI adapters into one stable baseline.
 - Removed all repository-owned GitHub Actions; release gates remain available through the local CLI and API.
 - Standardized the public tag and package version at `v1.0.0`.
-
-[2.0.2]: https://github.com/thangldw/ragops/releases/tag/v2.0.2
-[2.0.1]: https://github.com/thangldw/ragops/releases/tag/v2.0.1
-[2.0.0]: https://github.com/thangldw/ragops/releases/tag/v2.0.0
-[1.2.0]: https://github.com/thangldw/ragops/releases/tag/v1.2.0
-[1.0.0]: https://github.com/thangldw/ragops/releases/tag/v1.0.0

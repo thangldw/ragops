@@ -26,6 +26,24 @@
         "regression-testing"
       ],
       "category": "development"
+    },
+    {
+      "name": "ragops-local",
+      "source": "./plugins/ragops-local",
+      "description": "Check an answer sentence by sentence against its sources, and compare two versions of an AI system, in an interactive view. Runs a local MCP server; needs uv and Python 3.11+.",
+      "author": {
+        "name": "Thang Luu",
+        "url": "https://github.com/thangldw"
+      },
+      "homepage": "https://github.com/thangldw/ragops",
+      "license": "Apache-2.0",
+      "keywords": [
+        "mcp",
+        "rag",
+        "evaluation",
+        "fact-checking"
+      ],
+      "category": "development"
     }
   ]
 }

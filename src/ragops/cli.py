@@ -74,6 +74,7 @@ from ragops.git_hook import HookError, install_hook, uninstall_hook
 from ragops.governance import GovernanceStore
 from ragops.init_project import init_project
 from ragops.loader import ContractError, load_responses, load_scenario
+from ragops.mcp_app.checks import check_files
 from ragops.mine import mine_failures
 from ragops.models import ComparisonReport, EvaluationReport, SequentialComparisonReport
 from ragops.pilot import (
@@ -396,6 +397,16 @@ def main() -> int:
             raise SystemExit("serve requires the API extra: pip install 'ragops[api]'") from exc
         uvicorn.run("ragops.api.main:app", host=args.host, port=args.port, reload=args.reload)
         return 0
+    if args.command == "mcp":
+        try:
+            from ragops.mcp_app.server import run
+        except ImportError as exc:
+            raise SystemExit("mcp requires the MCP extra: pip install 'ragops[mcp]'") from exc
+        try:
+            run(args.transport, args.host, args.port, tuple(args.allowed_host))
+        except ValueError as exc:
+            raise SystemExit(f"mcp error: {exc}") from exc
+        return 0
     if args.command == "demo":
         try:
             summary = write_demo(
@@ -405,6 +416,13 @@ def main() -> int:
             raise SystemExit(f"demo output error: {exc}") from exc
         print(json.dumps(summary, ensure_ascii=False, indent=2))
         return 0
+    if args.command == "check-answer":
+        try:
+            text, code = check_files(args.answer, args.source, as_json=args.format == "json")
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"check-answer error: {exc}") from exc
+        print(text)
+        return code
     if args.command == "inspect":
         try:
             summary = scenario_summary(load_scenario(args.scenario))

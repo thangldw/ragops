@@ -14,11 +14,16 @@ import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import tomllib
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import sync_plugin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
@@ -95,6 +100,16 @@ def verify_checksums(directory: Path) -> None:
             raise SystemExit(f"checksum mismatch: {filename}")
 
 
+def verify_source_distribution(sdist: Path) -> None:
+    """The build copies any file that git does not ignore, so refuse files that are not in git."""
+    tracked = set(subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines())
+    with tarfile.open(sdist) as archive:
+        packed = {name.partition("/")[2] for name in archive.getnames()}
+    extra = sorted(packed - tracked - {"PKG-INFO"})
+    if extra:
+        raise SystemExit(f"source distribution contains files that are not in git: {', '.join(extra)}")
+
+
 def verify_clean_install(wheel: Path, expected_version: str) -> None:
     with zipfile.ZipFile(wheel) as archive:
         names = set(archive.namelist())
@@ -102,6 +117,7 @@ def verify_clean_install(wheel: Path, expected_version: str) -> None:
         "ragops/api/main.py",
         "ragops/web/index.html",
         "ragops/web/app.js",
+        "ragops/mcp_app/view.html",
         "ragops/schemas/evidence-bundle-1.0.schema.json",
     }
     missing = sorted(required - names)
@@ -172,26 +188,33 @@ def build_sbom(wheel: Path, sbom: Path, expected_version: str) -> None:
     validate_sbom(sbom, expected_version)
 
 
+def shippable(path: Path) -> bool:
+    """Leave out caches and untracked files such as .DS_Store that tools drop into source folders."""
+    return path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc" and path.name[0] != "."
+
+
 def build_plugin_bundle(expected_version: str) -> Path:
     manifest = json.loads((ROOT / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
     if manifest.get("version") != expected_version:
         raise SystemExit("ChatGPT plugin manifest version does not match package version")
     DIST.mkdir(parents=True, exist_ok=True)
     output = DIST / f"ragops-chatgpt-plugin-{expected_version}.zip"
-    sources: dict[str, Path] = {
+    sources: dict[str, Path | bytes] = {
         ".codex-plugin/plugin.json": ROOT / ".codex-plugin/plugin.json",
         "assets/plugin-icon.png": ROOT / "assets/plugin-icon.png",
     }
-    skill_root = ROOT / "skills" / "evaluate-ai-release"
-    for path in skill_root.rglob("*"):
-        if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
+    for path in (ROOT / "skills").rglob("*"):
+        if shippable(path):
             sources[path.relative_to(ROOT).as_posix()] = path
     for path in (ROOT / "src" / "ragops").rglob("*"):
-        if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
+        if shippable(path):
             relative = path.relative_to(ROOT / "src" / "ragops")
             sources[f"skills/evaluate-ai-release/scripts/vendor/ragops/{relative.as_posix()}"] = path
     for path in (ROOT / "schemas").glob("*.json"):
         sources[f"skills/evaluate-ai-release/scripts/vendor/ragops/schemas/{path.name}"] = path
+    # Each skill carries its own code, because hosts may load skills separately.
+    for name, text in sync_plugin.expected(ROOT).items():
+        sources[f"skills/check-answer/scripts/vendor/ragops/{name}"] = text.encode()
     fixture_root = ROOT / "scenarios" / "japanese_troubleshooting"
     fixture_names = (
         "benchmark-baseline.json",
@@ -206,9 +229,66 @@ def build_plugin_bundle(expected_version: str) -> Path:
         for archive_name, source in sorted(sources.items()):
             info = zipfile.ZipInfo(archive_name, date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
-            mode = 0o755 if archive_name.endswith("/run_ragops.py") else 0o644
+            mode = 0o755 if archive_name.endswith(("/run_ragops.py", "/check_answer.py")) else 0o644
             info.external_attr = mode << 16
-            archive.writestr(info, source.read_bytes())
+            archive.writestr(info, source if isinstance(source, bytes) else source.read_bytes())
+    return output
+
+
+def build_desktop_extension(expected_version: str) -> Path:
+    """Claude Desktop bundle: the plugin's local MCP server plus an MCPB manifest."""
+    plugin = ROOT / "plugins/ragops-local"
+    metadata = json.loads((plugin / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+    if metadata["version"] != expected_version:
+        raise SystemExit("Claude plugin version does not match package version")
+    arguments = json.loads((plugin / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["ragops"]
+    manifest = {
+        "manifest_version": "0.4",
+        "name": "ragops",
+        "display_name": "RAGOps",
+        "version": expected_version,
+        "description": "Check AI answers against your own documents, on your computer.",
+        "author": metadata["author"],
+        "homepage": metadata["homepage"],
+        "documentation": "https://github.com/thangldw/ragops/blob/main/docs/mcp-app.md",
+        "support": "https://github.com/thangldw/ragops/issues",
+        "privacy_policies": ["https://github.com/thangldw/ragops/blob/main/PRIVACY.md"],
+        "license": metadata["license"],
+        "icon": "icon.png",
+        "server": {
+            "type": "uv",
+            "entry_point": "server.py",
+            "mcp_config": {
+                "command": arguments["command"],
+                # Desktop may need to fetch Python itself, unlike the directory plugin.
+                "args": [
+                    item.replace("${CLAUDE_PLUGIN_ROOT}", "${__dirname}")
+                    for item in arguments["args"]
+                    if item != "--no-python-downloads"
+                ],
+            },
+        },
+        "tools": [
+            {"name": "check_answer", "description": "Check an answer against its sources"},
+            {"name": "compare_versions", "description": "Compare two versions of an AI system"},
+        ],
+        "compatibility": {"platforms": ["darwin", "win32"], "runtimes": {"python": ">=3.11"}},
+    }
+    contents = {"manifest.json": json.dumps(manifest, indent=2).encode() + b"\n"}
+    contents["icon.png"] = (plugin / ".claude-plugin/icon.png").read_bytes()
+    for name in ("LICENSE", "pyproject.toml", "uv.lock", "server.py"):
+        contents[name] = (plugin / name).read_bytes()
+    for path in (plugin / "server").rglob("*"):
+        if shippable(path):
+            contents[path.relative_to(plugin).as_posix()] = path.read_bytes()
+    DIST.mkdir(parents=True, exist_ok=True)
+    output = DIST / f"ragops-{expected_version}.mcpb"
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for name, data in sorted(contents.items()):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            archive.writestr(info, data)
     return output
 
 
@@ -233,11 +313,13 @@ def verify(tag: str) -> None:
     run(sys.executable, "-m", "build")
     built = artifacts()
     wheel = next(path for path in built if path.suffix == ".whl")
+    verify_source_distribution(next(path for path in built if path.name.endswith(".tar.gz")))
     verify_clean_install(wheel, version())
     plugin = build_plugin_bundle(version())
+    extension = build_desktop_extension(version())
     sbom = DIST / f"ragops-{version()}.cdx.json"
     build_sbom(wheel, sbom, version())
-    manifest = checksums([*built, sbom, plugin])
+    manifest = checksums([*built, sbom, plugin, extension])
     evidence = {
         "schema": "ragops-local-release-evidence-0.1",
         "tag": tag,
@@ -245,7 +327,7 @@ def verify(tag: str) -> None:
         "created_at": datetime.now(UTC).isoformat(),
         "validation": "pass",
         "trusted_publishing": True,
-        "artifacts": [path.name for path in [*built, sbom, plugin, manifest]],
+        "artifacts": [path.name for path in [*built, sbom, plugin, extension, manifest]],
     }
     (DIST / "LOCAL_RELEASE_EVIDENCE.json").write_text(
         json.dumps(evidence, indent=2) + "\n", encoding="utf-8"
@@ -257,7 +339,8 @@ def github(tag: str, yes: bool) -> None:
     if not yes:
         raise SystemExit("publishing requires --yes")
     paths = [*artifacts(), DIST / f"ragops-{version()}.cdx.json",
-             DIST / f"ragops-chatgpt-plugin-{version()}.zip", DIST / "SHA256SUMS",
+             DIST / f"ragops-chatgpt-plugin-{version()}.zip",
+             DIST / f"ragops-{version()}.mcpb", DIST / "SHA256SUMS",
              DIST / "LOCAL_RELEASE_EVIDENCE.json"]
     if any(not path.is_file() for path in paths):
         raise SystemExit("run verify first; release artifacts are incomplete")
@@ -274,17 +357,16 @@ def pypi(tag: str, yes: bool) -> None:
     token = os.environ.get("PYPI_API_TOKEN")
     if not yes or not token:
         raise SystemExit("PyPI publish requires --yes and PYPI_API_TOKEN (project-scoped)")
-    release_dir = ROOT / ".local-release" / tag
-    shutil.rmtree(release_dir, ignore_errors=True)
-    release_dir.mkdir(parents=True)
-    run("gh", "release", "download", tag, "--dir", str(release_dir))
-    verify_checksums(release_dir)
-    distributions = sorted(release_dir.glob("ragops-*.whl")) + sorted(release_dir.glob("ragops-*.tar.gz"))
-    if len(distributions) != 2:
-        raise SystemExit("GitHub Release must contain exactly one wheel and one source distribution")
-    env = os.environ.copy()
-    env.update({"TWINE_USERNAME": "__token__", "TWINE_PASSWORD": token})
-    run(sys.executable, "-m", "twine", "upload", *(str(path) for path in distributions), env=env)
+    with tempfile.TemporaryDirectory(prefix="ragops-pypi-") as directory:
+        release_dir = Path(directory)
+        run("gh", "release", "download", tag, "--dir", str(release_dir))
+        verify_checksums(release_dir)
+        distributions = sorted(release_dir.glob("ragops-*.whl")) + sorted(release_dir.glob("ragops-*.tar.gz"))
+        if len(distributions) != 2:
+            raise SystemExit("GitHub Release must contain exactly one wheel and one source distribution")
+        env = os.environ.copy()
+        env.update({"TWINE_USERNAME": "__token__", "TWINE_PASSWORD": token})
+        run(sys.executable, "-m", "twine", "upload", *(str(path) for path in distributions), env=env)
 
 
 def main() -> None:

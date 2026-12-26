@@ -31,7 +31,8 @@ def test_html_report_is_standalone_and_escaped() -> None:
     assert rendered.startswith("<!doctype html>")
     assert "RAGOps regression report" in rendered
     assert "<table>" in rendered
-    assert "Candidate case drill-down" in rendered
+    assert "Case drill-down: baseline → candidate" in rendered
+    assert "0 of " in rendered and "cases changed" in rendered
     assert "Citation precision" in rendered
     assert "error-e42" in rendered
     assert "@media print" in rendered
@@ -60,3 +61,37 @@ def test_html_report_title_and_favicon_reflect_status() -> None:
         '<link rel="icon" href="data:image/svg+xml,' in rendered
         and "http://www.w3.org/2000/svg" in rendered
     )
+
+
+def test_html_report_shows_baseline_and_candidate_per_case() -> None:
+    from dataclasses import replace
+
+    from ragops.models import Finding
+
+    scenario = load_scenario(SCENARIO)
+    responses = load_responses(RESPONSES)
+    report = compare(scenario, responses, responses)
+    first = report.candidate.cases[0]
+    worse = replace(
+        first,
+        citation_coverage=first.citation_coverage - 0.25,
+        latency_ms=first.latency_ms - 10,
+        findings=(
+            *first.findings,
+            Finding(rule="made_up_rule", severity="critical", message="x<y"),
+        ),
+    )
+    added = replace(first, case_id="brand-new-case")
+    candidate = replace(report.candidate, cases=(worse, *report.candidate.cases[1:], added))
+    rendered = comparison_html(replace(report, candidate=candidate))
+
+    assert f'<span class="was">{_fmt(first.citation_coverage)}</span>' in rendered
+    assert f'<span class="worse">{_fmt(first.citation_coverage - 0.25)}</span>' in rendered
+    assert f'<span class="better">{first.latency_ms - 10} ms</span>' in rendered
+    assert '<span class="tag">new</span>made_up_rule: x&lt;y' in rendered
+    assert '<span class="tag">new case</span>' in rendered
+    assert f"2 of {len(candidate.cases)} cases changed" in rendered
+
+
+def _fmt(value: float) -> str:
+    return f"{value:.4f}".rstrip("0").rstrip(".")

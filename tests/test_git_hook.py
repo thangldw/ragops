@@ -288,3 +288,31 @@ def test_cli_rejects_an_invalid_policy_before_touching_hooks(
         main()
 
     assert not (repo / ".git/hooks/pre-push").exists()
+
+
+def test_install_refuses_a_hooks_directory_shared_between_repositories(repo: Path, tmp_path: Path) -> None:
+    shared = tmp_path / "shared-hooks"
+    _git(repo, "config", "core.hooksPath", str(shared))
+
+    with pytest.raises(HookError, match="every repository"):
+        _install(repo)
+
+    assert not shared.exists()
+
+
+def test_install_works_from_a_linked_worktree(repo: Path, tmp_path: Path) -> None:
+    _git(repo, "add", ".")
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x")
+    _git(repo, "worktree", "add", "-q", str(tmp_path / "linked"))
+
+    assert _install(tmp_path / "linked").hook == (repo / ".git/hooks/pre-push").resolve()
+
+
+@needs_sh
+def test_repository_files_do_not_shadow_modules_in_the_hook(repo: Path) -> None:
+    (repo / "json.py").write_text('raise SystemExit("shadowed")\n', encoding="utf-8")
+    _install(repo)
+
+    completed = _run_hook(repo)
+
+    assert completed.returncode == 0, completed.stderr

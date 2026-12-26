@@ -102,7 +102,8 @@ if [ -x "$hook_dir/{CHAINED_NAME}" ]; then
 fi
 python={shlex.quote(python)}
 if [ -x "$python" ]; then
-  set -- "$python" -m ragops.cli
+  # -P keeps files in the repository, such as json.py, from shadowing modules.
+  set -- "$python" -P -m ragops.cli
 elif command -v ragops >/dev/null 2>&1; then
   set -- ragops
 else
@@ -149,6 +150,12 @@ def install_hook(
         "policy": _repo_relative(policy, toplevel),
     }
     directory = hooks_dir(root)
+    common = (root / _git(root, "rev-parse", "--git-common-dir")).resolve()
+    if not (directory.is_relative_to(toplevel) or directory.is_relative_to(common)):
+        raise HookError(
+            f"core.hooksPath points to {directory}, outside this repository, so the hook would run "
+            "in every repository that uses it; call `ragops gate-v2` from your own hook instead"
+        )
     hook = directory / HOOK_NAME
     chained = directory / CHAINED_NAME
     action = "installed"

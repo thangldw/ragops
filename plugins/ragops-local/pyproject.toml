@@ -1,0 +1,6 @@
+[project]
+name = "ragops-local-server"
+version = "1.0.0"
+description = "Dependencies of the local MCP server in the ragops-local plugin"
+requires-python = ">=3.11"
+dependencies = ["mcp==2.4.1"]

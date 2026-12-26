@@ -18,6 +18,10 @@ import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import sync_plugin  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 
@@ -26,6 +30,7 @@ PLAIN_FILES = (
     "src/ragops/__init__.py",
     ".kimi-plugin/plugin.json",
     "plugins/ragops/.claude-plugin/plugin.json",
+    "plugins/ragops-local/.claude-plugin/plugin.json",
     ".codex-plugin/plugin.json",
     "action.yml",
     "docs/examples/gitlab-ci-ragops.yml",
@@ -81,6 +86,8 @@ def bump(new: str, root: Path = ROOT) -> list[str]:
     for relative in PLAIN_FILES:
         rewrite(relative, lambda t: t.replace(old, new))
     rewrite("README.md", lambda t: t.replace(f"v{old}", f"v{new}"))
+    sync_plugin.sync(root)
+    changed.append(sync_plugin.TARGET.as_posix())
     notes = root / "docs" / "releases" / f"v{new}.md"
     if not notes.exists():
         notes.parent.mkdir(parents=True, exist_ok=True)
