@@ -4,8 +4,11 @@ import importlib.util
 import json
 import subprocess
 import sys
+import tarfile
 import zipfile
 from pathlib import Path
+
+import pytest
 
 from ragops import __version__
 
@@ -92,3 +95,16 @@ def test_desktop_extension_is_deterministic_and_complete(tmp_path, monkeypatch):
     assert {"server.py", "uv.lock", "pyproject.toml", "icon.png", "server/ragops/mcp_app/view.html"} <= names
     assert manifest["version"] == __version__ and manifest["server"]["type"] == "uv"
     assert not any("CLAUDE_PLUGIN_ROOT" in item for item in manifest["server"]["mcp_config"]["args"])
+
+
+def test_source_distribution_must_match_git(tmp_path):
+    def pack(*names):
+        sdist = tmp_path / "ragops-1.0.0.tar.gz"
+        with tarfile.open(sdist, "w:gz") as archive:
+            for name in names:
+                archive.add("README.md", arcname=f"ragops-1.0.0/{name}")
+        return sdist
+
+    local_release.verify_source_distribution(pack("README.md", "PKG-INFO"))
+    with pytest.raises(SystemExit, match="old/leftover.whl"):
+        local_release.verify_source_distribution(pack("README.md", "old/leftover.whl"))

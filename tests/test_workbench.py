@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 def test_workbench_exposes_evaluation_and_team_history() -> None:
-    page = Path("apps/web/index.html").read_text(encoding="utf-8")
+    page = Path("src/ragops/web/index.html").read_text(encoding="utf-8")
     script = Path("src/ragops/web/app.js").read_text(encoding="utf-8")
 
     assert 'id="scenario"' in page
