@@ -97,7 +97,9 @@ It checks the answers recorded in the candidate file, so record them again after
 [GitLab example](docs/examples/gitlab-ci-ragops.yml). Results are also written as JUnit, SARIF and a job summary.
 
 **In Claude.** `/plugin install ragops@ragops` adds skills that run these commands and explain the result. On Claude Code
-2.1.275 or later, one step is enough: `/plugin install ragops --marketplace thangldw/ragops`. [Plugin guide](docs/claude-plugin.md).
+2.1.275 or later, one step is enough: `/plugin install ragops --marketplace thangldw/ragops`. The plugin is also in
+[Claude's plugin directory](https://claude.ai/customize/plugins/id/4a6630e7-2d6d-43a1-9bfe-031e09ea823d%40anthropic-plugin-directory?via=directory),
+where the version is older and has no answer check. [Plugin guide](docs/claude-plugin.md).
 
 ## Go further
 
