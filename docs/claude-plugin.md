@@ -1,8 +1,10 @@
 # RAGOps for Claude Code and Cowork
 
-The `ragops` plugin gives Claude one skill, `evaluate-ai-release`, that runs the RAGOps CLI to gate a RAG or
-agent release and explain the result. Everything runs locally: no account, API key or network access is needed
-by default, and Python 3.11 or newer and `pip install ragops` are required (the plugin folder holds only Markdown, JSON and an icon, so the CLI is installed from PyPI rather than bundled).
+The `ragops` plugin gives Claude a local MCP server that checks answers against their sources and compares two
+versions (see [MCP app](mcp-app.md)), and one skill, `evaluate-ai-release`, that runs the RAGOps CLI to gate a RAG
+or agent release and explain the result. Everything runs locally, with no account or API key. The MCP server
+needs Python 3.11+ and [uv](https://docs.astral.sh/uv/), which downloads its locked packages on first start. The skill
+needs the CLI: `pip install ragops`.
 
 ## Install
 
@@ -17,6 +19,7 @@ On Claude Code 2.1.275 or later one step is enough: `/plugin install ragops --ma
 
 Ask in plain language, for example:
 
+- "Check this summary against the attached policy."
 - "Compare this candidate with the accepted baseline and explain the release decision."
 - "Does the benchmark cover high-severity failure modes?"
 - "Mine our thumbs-down logs into the scenario and re-run the gate."
@@ -30,7 +33,7 @@ thresholds to obtain a pass, and never merges, tags or deploys on its own.
 - It is evidence for a release decision, not proof that a system is correct or safe. Grounding scores are
   lexical or claim-level; see the [RAGOps case studies](case-study-ragtruth.md) for measured limits.
 - The bundled demo is synthetic. Nothing in the plugin implies production adoption.
-- There is no hosted connector: the plugin runs the CLI on your machine.
+- There is no hosted connector: the plugin runs on your machine.
 
 ## For maintainers
 

@@ -1,6 +1,10 @@
+import asyncio
 import json
+import sys
 import tomllib
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,9 +29,10 @@ def test_plugin_version_matches_the_package():
 
 
 def test_claude_plugin_folder_holds_only_directory_safe_files():
-    allowed = {".md", ".json", ".png"}
+    allowed = {".md", ".json", ".png", ".py", ".html", ".toml", ".lock"}
     files = [p for p in (ROOT / "plugins/ragops").rglob("*") if p.is_file()]
     assert files
+    files = [p for p in files if "__pycache__" not in p.parts]
     for path in files:
         assert path.suffix in allowed or path.name == "LICENSE", path
         assert not path.read_bytes().startswith(b"#!"), path
@@ -51,3 +56,33 @@ def test_readme_has_the_marketplace_install_line():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "/plugin marketplace add thangldw/ragops" in readme
     assert "/plugin install ragops --marketplace thangldw/ragops" in readme
+
+
+def test_bundled_server_is_current_and_starts_from_the_lockfile():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import sync_plugin
+
+    assert sync_plugin.stale() == [], "run python scripts/sync_plugin.py"
+    server = _json("plugins/ragops/.mcp.json")["mcpServers"]["ragops"]
+    assert server["command"] == "uv" and "--frozen" in server["args"]
+    assert server["args"][-1] == "${CLAUDE_PLUGIN_ROOT}/server.py"
+    project = tomllib.loads((ROOT / "plugins/ragops/pyproject.toml").read_text(encoding="utf-8"))
+    assert set(project) == {"project"}  # the directory rejects [build-system] and [tool]
+    name, pinned = project["project"]["dependencies"][0].split("==")
+    lock = tomllib.loads((ROOT / "plugins/ragops/uv.lock").read_text(encoding="utf-8"))
+    assert {p["name"]: p["version"] for p in lock["package"]}[name] == pinned
+
+
+def test_bundled_server_answers_over_stdio():
+    pytest.importorskip("mcp")
+    from mcp import Client, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    async def go():
+        command = StdioServerParameters(command=sys.executable, args=[str(ROOT / "plugins/ragops/server.py")])
+        async with Client(stdio_client(command)) as client:
+            return await client.call_tool(
+                "check_answer", {"answer": "Open 9 to 5.", "sources": [{"text": "Open 9 to 6."}]}
+            )
+
+    assert asyncio.run(go()).structured_content["verdict"] == "conflicts_found"

@@ -52,3 +52,35 @@ def test_extracted_chatgpt_bundle_runs_without_install(tmp_path, monkeypatch):
     )
 
     assert result.stdout.strip() == f"ragops {__version__}"
+
+
+def test_check_answer_skill_runs_from_the_bundle_without_install(tmp_path, monkeypatch):
+    monkeypatch.setattr(local_release, "DIST", tmp_path)
+    with zipfile.ZipFile(local_release.build_plugin_bundle(__version__)) as archive:
+        members = [name for name in archive.namelist() if name.startswith("skills/check-answer/")]
+        archive.extractall(tmp_path / "plugin", members)
+    (tmp_path / "answer.txt").write_text("Returns within 14 days.", encoding="utf-8")
+    (tmp_path / "policy.txt").write_text("Returns within 30 days.", encoding="utf-8")
+    script = tmp_path / "plugin/skills/check-answer/scripts/check_answer.py"
+
+    def check(*extra):
+        command = [sys.executable, "-I", str(script), "--answer", "answer.txt", *extra]
+        return subprocess.run(command, cwd=tmp_path, capture_output=True, text=True)
+
+    found = check("--source", "policy.txt")
+    assert found.returncode == 2 and "policy.txt" in found.stdout
+    missing = check("--source", "missing.txt")
+    assert missing.returncode == 1 and "check-answer error" in missing.stderr
+
+
+def test_desktop_extension_is_deterministic_and_complete(tmp_path, monkeypatch):
+    monkeypatch.setattr(local_release, "DIST", tmp_path)
+    bundle = local_release.build_desktop_extension(__version__)
+    first = bundle.read_bytes()
+    assert local_release.build_desktop_extension(__version__).read_bytes() == first
+    with zipfile.ZipFile(bundle) as archive:
+        names = set(archive.namelist())
+        manifest = json.loads(archive.read("manifest.json"))
+    assert {"server.py", "uv.lock", "pyproject.toml", "icon.png", "server/ragops/mcp_app/view.html"} <= names
+    assert manifest["version"] == __version__ and manifest["server"]["type"] == "uv"
+    assert not any("CLAUDE_PLUGIN_ROOT" in item for item in manifest["server"]["mcp_config"]["args"])

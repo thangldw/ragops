@@ -177,35 +177,74 @@ def strict_grounding(
 
 
 def _claim_status(claim: str, sentences: list[str], min_overlap: float) -> str:
-    worst = "supported"
+    return match_claim(claim, sentences, min_overlap=min_overlap).status
+
+
+@dataclass(frozen=True)
+class ClaimMatch:
+    """How one claim compares with its closest evidence sentence."""
+
+    status: str  # supported | unsupported | number | contradicted
+    clause: str  # the clause that decided the status
+    sentence_index: int | None  # closest evidence sentence, None if nothing overlaps
+    missing: tuple[str, ...] = ()  # numbers or names absent from that sentence
+
+
+def match_claim(
+    claim: str,
+    sentences: list[str],
+    *,
+    min_overlap: float = 0.8,
+    sentence_tokens: list[set[str]] | None = None,
+) -> ClaimMatch:
+    """Compare a claim with evidence sentences, clause by clause; the worst clause decides.
+
+    ``sentence_tokens`` (from ``sentence_token_sets``) avoids re-tokenizing the
+    evidence when many claims share it.
+    """
+    if sentence_tokens is None:
+        sentence_tokens = sentence_token_sets(sentences)
+    chosen: ClaimMatch | None = None
     for clause in _split(claim, CLAUSE_SPLIT) or [claim]:
-        status = _clause_status(clause, sentences, min_overlap)
-        if status != "supported":
-            if status in {"contradicted", "number"}:
-                return status
-            worst = status
-    return worst
+        match = _match_clause(clause, sentences, sentence_tokens, min_overlap)
+        if match.status in {"contradicted", "number"}:
+            return match
+        if chosen is None or match.status != "supported" or (
+            chosen.status == "supported" and chosen.sentence_index is None
+        ):
+            chosen = match
+    assert chosen is not None
+    return chosen
 
 
-def _clause_status(clause: str, sentences: list[str], min_overlap: float) -> str:
+def sentence_token_sets(sentences: list[str]) -> list[set[str]]:
+    return [_strict_tokens(sentence) for sentence in sentences]
+
+
+def _match_clause(
+    clause: str, sentences: list[str], sentence_tokens: list[set[str]], min_overlap: float
+) -> ClaimMatch:
     tokens = _strict_tokens(clause)
     if not tokens:
-        return "supported"
-    best, best_overlap = "", -1.0
-    for sentence in sentences:
-        overlap = len(tokens & _strict_tokens(sentence)) / len(tokens)
+        return ClaimMatch("supported", clause, None)
+    best_index, best_overlap = -1, -1.0
+    for index, known in enumerate(sentence_tokens):
+        overlap = len(tokens & known) / len(tokens)
         if overlap > best_overlap:
-            best, best_overlap = sentence, overlap
+            best_index, best_overlap = index, overlap
+    found = best_index if best_overlap > 0 else None
     if best_overlap >= 0.5:
-        if _critical(clause) - _critical(best):
-            return "number"
+        best = sentences[best_index]
+        missing = _critical(clause) - _critical(best)
+        if missing:
+            return ClaimMatch("number", clause, found, tuple(sorted(missing)))
         if (
             _negated(clause) != _negated(best)
             or _exclusive_conflict(clause, best)
             or _name_order_conflict(clause, best)
         ):
-            return "contradicted"
-    return "supported" if best_overlap >= min_overlap else "unsupported"
+            return ClaimMatch("contradicted", clause, found)
+    return ClaimMatch("supported" if best_overlap >= min_overlap else "unsupported", clause, found)
 
 
 def _split(value: str, pattern: re.Pattern[str]) -> list[str]:

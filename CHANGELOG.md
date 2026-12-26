@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- New optional MCP app (`pip install 'ragops[mcp]'`, `ragops mcp`) for ChatGPT, Claude and other MCP hosts, over stdio or stateless HTTP. `check_answer` compares an answer with its sources sentence by sentence; `compare_versions` returns PASS or BLOCK for two recorded versions. Both are read-only, return text and structured content, and share one interactive view where a sentence opens its closest passage and an answer can be edited and checked again. Everything runs on the user's computer; the project hosts no server. See `docs/mcp-app.md`.
+- The Claude plugin now includes that local MCP server with locked dependencies (needs `uv` and Python 3.11+). Releases also attach `ragops-VERSION.mcpb`, a one-click extension for Claude Desktop.
+- New `ragops check-answer --answer FILE --source FILE` (exit 2 on a conflict) and a self-contained `check-answer` skill in the ChatGPT plugin package, which needs no server or install.
+- `ragops.evaluators.match_claim` exposes the closest evidence sentence and missing details behind `strict_grounding`; scores are unchanged.
+- Fixed the container build: the `Dockerfile` did not copy `schemas/`, which the wheel build requires.
 - HTML release report: the case drill-down now compares each case with its baseline. A changed value shows the baseline struck through, then the candidate in green (better) or red (worse); findings the baseline did not have are tagged `new`, fixed findings are counted, cases missing from the baseline are tagged `new case`, and a line above the table says how many cases changed. Metrics, gates, JSON and Markdown are unchanged.
 - HTML release report: a fourth tile shows how many candidate cases have no findings (`clean/total`, amber when any case has findings), and drill-down rows with findings get an amber edge marker. Presentation only; metrics, gates, JSON and Markdown are unchanged.
 - HTML release report: the browser tab shows the outcome (`✅ PASS` / `⛔ FAIL`) and an inline SVG favicon (green check or red cross, data URI, no network request). Metrics, JSON and Markdown outputs are unchanged.

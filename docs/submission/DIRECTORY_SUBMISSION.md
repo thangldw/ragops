@@ -12,7 +12,7 @@ Submission artifact: `dist/ragops-chatgpt-plugin-2.7.1.zip`
 
 - OpenAI: skills-only plugin for the universal ChatGPT and Codex directory.
 - Anthropic: plugin for Claude Code and Cowork.
-- Remote MCP connector: not part of this release. The repository has an HTTP API, but no public OAuth-enabled MCP endpoint. Do not claim connector availability.
+- Remote MCP connector: not planned; the project hosts no server. The Claude plugin includes a local MCP server (see [MCP app](../mcp-app.md)). The OpenAI package stays skills-only and adds the `check-answer` skill, so both listings need an updated submission. Do not claim connector availability.
 
 ## Listing copy
 
