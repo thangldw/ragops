@@ -7,8 +7,8 @@ description: Implement or review a RAGOps capability or repository contract whil
 
 Use for any new or changed capability or repository contract.
 
-1. Read `AGENTS.md`, `docs/product/requirements.md`,
-   `docs/architecture/decisions.md`, and the affected canonical guide.
+1. Read `README.md`, `docs/ARCHITECTURE.md`, `docs/CONTRACTS.md`, and the
+   affected canonical guide.
 2. Record the user outcome, public compatibility, acceptance criteria, and
    explicit non-goals before implementation.
 3. Keep evaluation semantics in `src/ragops/`; keep adapters outside the core.

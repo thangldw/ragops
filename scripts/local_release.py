@@ -14,6 +14,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import tomllib
 import zipfile
@@ -97,6 +98,16 @@ def verify_checksums(directory: Path) -> None:
         actual = hashlib.sha256(path.read_bytes()).hexdigest()
         if len(digest) != 64 or actual != digest:
             raise SystemExit(f"checksum mismatch: {filename}")
+
+
+def verify_source_distribution(sdist: Path) -> None:
+    """The build copies any file that git does not ignore, so refuse files that are not in git."""
+    tracked = set(subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines())
+    with tarfile.open(sdist) as archive:
+        packed = {name.partition("/")[2] for name in archive.getnames()}
+    extra = sorted(packed - tracked - {"PKG-INFO"})
+    if extra:
+        raise SystemExit(f"source distribution contains files that are not in git: {', '.join(extra)}")
 
 
 def verify_clean_install(wheel: Path, expected_version: str) -> None:
@@ -302,6 +313,7 @@ def verify(tag: str) -> None:
     run(sys.executable, "-m", "build")
     built = artifacts()
     wheel = next(path for path in built if path.suffix == ".whl")
+    verify_source_distribution(next(path for path in built if path.name.endswith(".tar.gz")))
     verify_clean_install(wheel, version())
     plugin = build_plugin_bundle(version())
     extension = build_desktop_extension(version())
@@ -345,17 +357,16 @@ def pypi(tag: str, yes: bool) -> None:
     token = os.environ.get("PYPI_API_TOKEN")
     if not yes or not token:
         raise SystemExit("PyPI publish requires --yes and PYPI_API_TOKEN (project-scoped)")
-    release_dir = ROOT / ".local-release" / tag
-    shutil.rmtree(release_dir, ignore_errors=True)
-    release_dir.mkdir(parents=True)
-    run("gh", "release", "download", tag, "--dir", str(release_dir))
-    verify_checksums(release_dir)
-    distributions = sorted(release_dir.glob("ragops-*.whl")) + sorted(release_dir.glob("ragops-*.tar.gz"))
-    if len(distributions) != 2:
-        raise SystemExit("GitHub Release must contain exactly one wheel and one source distribution")
-    env = os.environ.copy()
-    env.update({"TWINE_USERNAME": "__token__", "TWINE_PASSWORD": token})
-    run(sys.executable, "-m", "twine", "upload", *(str(path) for path in distributions), env=env)
+    with tempfile.TemporaryDirectory(prefix="ragops-pypi-") as directory:
+        release_dir = Path(directory)
+        run("gh", "release", "download", tag, "--dir", str(release_dir))
+        verify_checksums(release_dir)
+        distributions = sorted(release_dir.glob("ragops-*.whl")) + sorted(release_dir.glob("ragops-*.tar.gz"))
+        if len(distributions) != 2:
+            raise SystemExit("GitHub Release must contain exactly one wheel and one source distribution")
+        env = os.environ.copy()
+        env.update({"TWINE_USERNAME": "__token__", "TWINE_PASSWORD": token})
+        run(sys.executable, "-m", "twine", "upload", *(str(path) for path in distributions), env=env)
 
 
 def main() -> None:

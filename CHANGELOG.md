@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Rewrote the README around two tasks, checking an answer and gating a release, with screenshots of the current screens.
+- Release verification refuses a source distribution that contains files not in git. The 2.8.1 source distribution included copies of the public 2.8.0 release files, which only made it larger; the wheel is not affected.
+- Removed old release notes (this changelog covers them), outdated demo images and their scripts, and an unused copy of the workbench page.
+
 ## [2.8.1] - 2026-12-26
 
 - The local MCP server moved out of the `ragops` Claude plugin into a new plugin, `ragops-local`, in the same marketplace. Claude's plugin directory accepts local servers and scripts only from Verified organizations, so `ragops` holds skills only again. If you used the server through the 2.8.0 plugin, run `/plugin install ragops-local@ragops`.
